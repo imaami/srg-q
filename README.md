@@ -1,16 +1,67 @@
-# Cyclic window graph search
+# Cyclic window graph search 1.1
 
-Five C17 programs explore overlays of cyclic binary words. The main program,
-`srg16`, finds minimum sets of 16-bit integers producing a strongly regular
-graph with parameters (16, 10, 6, 6). It searches across vertex labelings.
-The source archive includes every seven-word solution.
+The general model and proofs are in [cyclic-window-algebra.md](cyclic-window-algebra.md).
+The source tree contains seven C17 tools. The specialized minimum-cover
+enumeration lives in `srg16`. General target analysis lives in `realize`,
+and `construct` generates whole words directly from the algebra.
+
+## New experiments
+
+```sh
+make -j
+./srg16 -i 0 -r | ./realize -I
+./srg16 -i 0 -l | wc -l
+./construct -n 10 | ./realize -n 10
+./construct -n 12 -s 0x7ff
+./construct -n 8 -i 200 -x 55
+python3 xor.py --rows | ./realize -W | ./realize -n 8
+./cuts --full
+```
+
+* `srg16 -r` emits the 16 rows of the given labeled graph. `-l` lists
+  every legal word in ascending order, including for infeasible targets.
+  Use `-x` or `-i INDEX` with either. Index zero has 111 legal words yet
+  their entire union covers only 65 of the required 80 edges.
+* `realize -I` emits the adjacency rows of the unique largest realizable
+  subgraph of a symmetric loopless target. `-A` gives the supported
+  directed arrows. `-L` only removes unsupported predecessors and
+  successors until stable. The latter two accept asymmetric domains
+  and loops. All three take and emit one hex row per vertex. A zero
+  interior represents the empty union. The cover modes require at
+  least one word, so they reject the all-zero graph.
+* `realize -W` is a serial, low-memory alternative to `-t` for obtaining
+  a cover. It tries both directions for each chosen uncovered edge
+  and traces the path with the most arrows to still-uncovered pairs.
+  The score can count both arrows in a two-cycle. Feasibility is exact.
+  The resulting cover size is a heuristic upper bound. On the supplied
+  primitive SRG(256,225,196,210), `-W` gives 187 layers and `-t` gives
+  2,372. The file `rook256.words` is the smaller witness. Run
+  `./realize -n 8 < rook256.words` to check the parameters.
+* `construct` emits all legal words for the Pascal cut, in Gray order
+  of the free coefficients. Use `-s` for one coefficient mask. Bit r
+  toggles the sequence binom(i,r) modulo two. Use `-i I -x X` at
+  order 4 or above for one word sending I to X and changing the
+  highest or lowest label bit everywhere else. I equal to X deliberately
+  requests a loop. The generator supports orders 2 through 30. Output
+  in all-word mode is quadratic in the vertex count, so use `-s` at
+  large orders. The two direct constructions are serial.
+* `cuts` computes a census through 16 vertices, or 32 with `--full`.
+  It also tests all normalized endpoint-bipermutive tables through 64
+  vertices and one table at 128. It uses a vertex-cover reduction to
+  count minimum undirected covers.
+* `make check-algebra` verifies new features. `make check-full` includes
+  these checks, the earlier tests, all single edge deletions at orders 3 through 7,
+  and the 32-vertex cut census.
+  `python3 construct.py` independently tests the direct switch
+  construction on all ordered pairs at orders 4 through 8.
+  Python scripts require Python 3.10+ and the standard library.
 
 ## Build and run
 
 Use GNU Make and GCC on Linux. The only runtime requirements are libc and
 POSIX threads. The default build targets the local CPU. For a portable binary
 on the same architecture use `make clean && make -j CFLAGS=-O3`.
-Python 3.10+ and its standard library are used only for tests.
+Python 3.10+ and its standard library are used for tests and example generation.
 
 ```sh
 make -j
@@ -22,7 +73,7 @@ make verify-results
 ./realize 9478 2d72 f733 2deb 8159 22e4 07ae
 ```
 
-The final command prints `SRG(16, 10, 6, 6)`. All commands support `--help`.
+The final command prints `SRG(16, 10, 6, 6)`. The parameterized tools support `--help` apart from the two fixed censuses.
 The parallel tools use the allowed CPU count by default. Use `-j 1` for one
 worker or `-j 32` to request 32. Small jobs use fewer workers.
 

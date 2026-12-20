@@ -192,6 +192,35 @@ static void extend(struct search *s, unsigned i, unsigned state,
     }
 }
 
+static void enumerate_layers(struct search *s)
+{
+    memset(s->lengths, 0, sizeof s->lengths);
+    memset(s->together, 0, sizeof s->together);
+    for (unsigned seed = 0; seed < 8; seed++)
+        extend(s, 0, seed, 0, (struct mask){0});
+}
+
+/* A target can admit many legal words even when their union misses edges.
+ * Bypass the whole-cover filter and start from the original adjacency rows.
+ * Every legal word has a nonempty mask, so zero denotes an absent word. */
+static int inspect(struct search *s, uint64_t index, bool layers)
+{
+    initialize(s);
+    label(s, index);
+    if (layers) {
+        memcpy(s->allowed, s->rows, sizeof s->allowed);
+        memset(s->layer, 0, sizeof s->layer);
+        enumerate_layers(s);
+        for (unsigned w = 0; w < WORDS; w++)
+            if (nonempty(s->layer[w]))
+                printf("0x%04x\n", w);
+    } else {
+        for (unsigned i = 0; i < N; i++)
+            printf("0x%04x\n", s->rows[i]);
+    }
+    return fflush(stdout) || ferror(stdout) ? EIO : 0;
+}
+
 static struct mask target(const struct search *s)
 {
     struct mask result = {0};
@@ -322,10 +351,7 @@ static bool solve(struct search *s)
 {
     if (!supported(s))
         return false;
-    memset(s->lengths, 0, sizeof s->lengths);
-    memset(s->together, 0, sizeof s->together);
-    for (unsigned seed = 0; seed < 8; seed++)
-        extend(s, 0, seed, 0, (struct mask){0});
+    enumerate_layers(s);
     struct mask goal = target(s);
     struct mask check = goal;
     /* Sort once, from the least to the most frequently supplied edge. */
@@ -423,6 +449,7 @@ static int report(struct search *workers, unsigned jobs)
 static void usage(FILE *out)
 {
     fputs("Usage: srg16 [-j JOBS] [-m MAX] [-dc] [-a | -g] [-x | -i INDEX | -b BEGIN -e END]\n"
+          "       srg16 (-r | -l) (-x | -i INDEX)\n"
           "Find cyclic words covering the 16-vertex SRG with k=10 and lambda=mu=6.\n"
           "  -j, --jobs N       workers (default available CPUs)\n"
           "  -m, --max-words N  allow at most N words, 1..80 (default 8)\n"
@@ -432,6 +459,8 @@ static void usage(FILE *out)
           "  -c, --count-only   omit results on stdout, retain summary on stderr\n"
           "  -i, --index N      search just this labeling index\n"
           "  -x, --example      optimize the original labeling, print only words\n"
+          "  -r, --rows         print the 16 target adjacency rows in vertex order\n"
+          "  -l, --layers       print every legal word, even if no cover exists\n"
           "  -b, --begin N      first labeling index (default 0)\n"
           "  -e, --end N        exclusive stop, up to 10897286400 (default 1000000)\n"
           "  -h, --help         show this help\n"
@@ -450,18 +479,21 @@ int main(int argc, char **argv)
         {"index", required_argument, NULL, 'i'},
         {"count-only", no_argument, NULL, 'c'},
         {"example", no_argument, NULL, 'x'},
+        {"rows", no_argument, NULL, 'r'},
+        {"layers", no_argument, NULL, 'l'},
         {"begin", required_argument, NULL, 'b'},
         {"end", required_argument, NULL, 'e'},
         {"help", no_argument, NULL, 'h'},
         {0}
     };
-    unsigned requested = 0, limit = 8;
+    unsigned requested = 0, limit = 0;
     uint64_t begin = 0, end = 1000000;
     bool example = false, range = false, disjoint = false;
     bool all = false, groups = false, count_only = false;
+    bool rows = false, layers = false;
     uint64_t index = SPACE;
     int opt;
-    while ((opt = getopt_long(argc, argv, "j:m:dagci:xb:e:h", options, NULL)) != -1) {
+    while ((opt = getopt_long(argc, argv, "j:m:dagci:xrlb:e:h", options, NULL)) != -1) {
         switch (opt) {
         case 'j': requested = (unsigned)number(optarg, 0, 4096, "jobs"); break;
         case 'm': limit = (unsigned)number(optarg, 1, TARGET, "max-words"); break;
@@ -471,6 +503,8 @@ int main(int argc, char **argv)
         case 'i': index = number(optarg, 0, SPACE-1, "index"); break;
         case 'c': count_only = true; break;
         case 'x': example = true; break;
+        case 'r': rows = true; break;
+        case 'l': layers = true; break;
         case 'b': begin = number(optarg, 0, SPACE, "begin"); range = true; break;
         case 'e': end = number(optarg, 0, SPACE, "end"); range = true; break;
         case 'h': usage(stdout); return 0;
@@ -483,6 +517,11 @@ int main(int argc, char **argv)
     }
     if (example)
         index = ORIGINAL_INDEX;
+    if ((rows || layers) && (rows == layers || index == SPACE || limit ||
+                             disjoint || all || count_only)) {
+        usage(stderr);
+        return 2;
+    }
     if (index < SPACE) {
         begin = index;
         end = index+1;
@@ -496,11 +535,18 @@ int main(int argc, char **argv)
         perror("allocating workers");
         return 2;
     }
+    if (rows || layers) {
+        int error = inspect(workers, index, layers);
+        free(workers);
+        if (error)
+            fprintf(stderr, "srg16: %s\n", strerror(error));
+        return error ? 2 : 0;
+    }
     for (unsigned j = 0; j < jobs; j++) {
         struct search *s = &workers[j];
         s->begin = begin;
         s->end = end;
-        s->limit = limit;
+        s->limit = limit ? limit : 8;
         s->all = all;
         s->groups = groups;
         s->count_only = count_only;

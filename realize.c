@@ -296,6 +296,73 @@ static void propagate(void *context, unsigned id, unsigned count)
     }
 }
 
+enum action { inspect_union, raw_degrees, make_cover, weighted_cover, interior, arcs, local };
+
+static void emit_rows(const struct bits *rows, unsigned size)
+{
+    for (unsigned i = 0; i < size; i++)
+        print_word(&rows[i], size);
+}
+
+/* Retain a directed window iff there is still a predecessor and a
+ * successor. This relaxation permits walks taking several laps. */
+static void local_support(struct bits *rows, unsigned size)
+{
+    bool changed;
+    do {
+        changed = false;
+        for (unsigned i = 0; i < size; i++) {
+            const struct bits *before = &rows[(i+size-1) % size];
+            const struct bits *after = &rows[(i+1) % size];
+            for (unsigned k = 0; k < (size+63)/64; k++) {
+                uint64_t set = rows[i].limb[k];
+                while (set) {
+                    unsigned x = 64*k + (unsigned)__builtin_ctzll(set);
+                    unsigned a = 2*x % size, b = x/2;
+                    if ((!has(before, a) && !has(before, a+1)) ||
+                        (!has(after, b) && !has(after, b+size/2))) {
+                        rows[i].limb[k] &= ~bit(x);
+                        changed = true;
+                    }
+                    set &= set-1;
+                }
+            }
+        }
+    } while (changed);
+    emit_rows(rows, size);
+}
+
+/* The prefix and suffix must share the very same initial state. */
+static uint64_t starts(const struct plane *p, unsigned m, unsigned i, unsigned x)
+{
+    return p->f[i*m + (x % m)] & p->b[(i+1)*m + (x >> 1)];
+}
+
+static void exact_support(const struct plane *p, const struct bits *rows,
+                          unsigned size, bool symmetric)
+{
+    struct bits result[max_size] = {0};
+    unsigned m = size / 2;
+    for (unsigned i = 0; i < size; i++) {
+        for (unsigned k = 0; k < (size+63)/64; k++) {
+            uint64_t set = rows[i].limb[k];
+            while (set) {
+                unsigned x = 64*k + (unsigned)__builtin_ctzll(set);
+                set &= set-1;
+                for (unsigned h = 0; h < (m+63)/64; h++) {
+                    if (!starts(&p[h], m, i, x))
+                        continue;
+                    put(&result[i], x);
+                    if (symmetric)
+                        put(&result[x], i);
+                    break;
+                }
+            }
+        }
+    }
+    emit_rows(result, size);
+}
+
 /* Trace two paths meeting at i -> x. Prefer edges not yet covered. */
 static bool witness(const struct plane *p, const struct bits *rows,
                     const struct bits *missing, unsigned size,
@@ -304,7 +371,7 @@ static bool witness(const struct plane *p, const struct bits *rows,
     unsigned m = size / 2, u = x & (m - 1), v = x >> 1;
     for (unsigned k = 0; k < (m + 63) / 64; ++k) {
         const uint64_t *f = p[k].f, *b = p[k].b;
-        uint64_t seeds = f[i*m + u] & b[(i+1)*m + v];
+        uint64_t seeds = starts(&p[k], m, i, x);
         if (!seeds)
             continue;
         uint64_t seed = seeds & (0 - seeds);
@@ -335,26 +402,73 @@ static bool witness(const struct plane *p, const struct bits *rows,
     return false;
 }
 
-static bool realize(const struct bits *rows, unsigned size, unsigned requested)
+/* Replace Boolean reachability by max-plus path weights. Fix the anchor
+ * i -> x and go around the remaining N-1 positions. Score one per arrow
+ * whose unordered pair is still missing, including both ends of a 2-cycle.
+ * Zero means unreachable. A single bit per destination suffices to trace
+ * the best path, since the incoming labels are 2v and 2v+1. */
+static unsigned weighted(const struct bits *rows, const struct bits *missing,
+                         struct bits *choice, unsigned size, unsigned i,
+                         unsigned x, struct bits *word)
+{
+    unsigned m = size / 2;
+    uint16_t score[2][max_size/2] = {{0}};
+    score[0][x >> 1] = 1;
+    for (unsigned t = 1; t < size; ++t) {
+        unsigned a = (i+t) & (size-1);
+        const uint16_t *prev = score[1-(t&1)];
+        uint16_t *next = score[t&1];
+        choice[a] = (struct bits){0};
+        for (unsigned v = 0; v < m; ++v) {
+            unsigned y = v*2, u = y & (m-1);
+            unsigned lo = prev[u], hi = prev[u+1];
+            if (lo && has(&rows[a], y))
+                lo += has(&missing[a], y);
+            else
+                lo = 0;
+            if (hi && has(&rows[a], y+1))
+                hi += has(&missing[a], y+1);
+            else
+                hi = 0;
+            if (hi > lo)
+                put(&choice[a], v);
+            next[v] = (uint16_t)(hi > lo ? hi : lo);
+        }
+    }
+    unsigned v = x & (m-1), best = score[1][v];
+    if (!best)
+        return 0;
+    if (x & 1)
+        put(word, i);
+    for (unsigned t = size-1; t; --t) {
+        unsigned a = (i+t) & (size-1);
+        unsigned low = has(&choice[a], v);
+        if (low)
+            put(word, a);
+        v = (2*v + low) & (m-1);
+    }
+    return best;
+}
+
+static bool best_witness(const struct bits *rows, const struct bits *missing,
+                         struct bits *choice, unsigned size,
+                         unsigned i, unsigned j, struct bits *word)
+{
+    struct bits reverse = {0};
+    unsigned a = weighted(rows, missing, choice, size, i, j, word);
+    unsigned b = weighted(rows, missing, choice, size, j, i, &reverse);
+    if (b > a)
+        *word = reverse;
+    return a || b;
+}
+
+static bool cover(const struct bits *rows, unsigned size, const struct plane *p)
 {
     struct bits missing[max_size];
     memcpy(missing, rows, size * sizeof *rows);
-    unsigned m = size / 2, blocks = (m + 63) / 64;
-    size_t stride = ((size_t)(size + 1) * m + 7) & ~(size_t)7;
-    size_t bytes = 2 * blocks * stride * sizeof(uint64_t);
-    uint64_t *storage = aligned_alloc(64, bytes);
-    if (!storage)
+    struct bits *choice = p ? NULL : malloc(size * sizeof *choice);
+    if (!p && !choice)
         fail("allocation failed");
-    memset(storage, 0, bytes);
-    struct plane p[max_size / 128];
-    for (unsigned k = 0; k < blocks; ++k) {
-        p[k].f = storage + 2*k*stride;
-        p[k].b = p[k].f + stride;
-    }
-    struct worker base = {.tasks = 2 * blocks, .planes = storage, .stride = stride};
-    unsigned jobs = job_count(requested, size < 128 ? 1 : base.tasks);
-    dispatch(rows, size, jobs, &base, propagate, NULL);
-
     struct list words = {0};
     bool ok = true;
     for (unsigned i = 0; ok && i < size; ++i) {
@@ -362,8 +476,13 @@ static bool realize(const struct bits *rows, unsigned size, unsigned requested)
             if (!has(&missing[i], j))
                 continue;
             struct bits *word = append(&words);
-            if (!witness(p, rows, missing, size, i, j, word) &&
-                !witness(p, rows, missing, size, j, i, word)) {
+            bool found;
+            if (p)
+                found = witness(p, rows, missing, size, i, j, word) ||
+                        witness(p, rows, missing, size, j, i, word);
+            else
+                found = best_witness(rows, missing, choice, size, i, j, word);
+            if (!found) {
                 fprintf(stderr, "No cover. Edge %u-%u is unreachable.\n", j, i);
                 ok = false;
                 break;
@@ -386,19 +505,56 @@ static bool realize(const struct bits *rows, unsigned size, unsigned requested)
         fprintf(stderr, "Verified cover with %zu layers\n", words.count);
     }
     free(words.data);
+    free(choice);
+    return ok;
+}
+
+static bool realize(const struct bits *rows, unsigned size, unsigned requested,
+                    enum action action)
+{
+    if (action == weighted_cover)
+        return cover(rows, size, NULL);
+    unsigned m = size / 2, blocks = (m + 63) / 64;
+    size_t stride = ((size_t)(size + 1) * m + 7) & ~(size_t)7;
+    size_t bytes = 2 * blocks * stride * sizeof(uint64_t);
+    uint64_t *storage = aligned_alloc(64, bytes);
+    if (!storage)
+        fail("allocation failed");
+    memset(storage, 0, bytes);
+    struct plane p[max_size / 128];
+    for (unsigned k = 0; k < blocks; ++k) {
+        p[k].f = storage + 2*k*stride;
+        p[k].b = p[k].f + stride;
+    }
+    struct worker base = {.tasks = 2 * blocks, .planes = storage, .stride = stride};
+    unsigned jobs = job_count(requested, size < 128 ? 1 : base.tasks);
+    dispatch(rows, size, jobs, &base, propagate, NULL);
+
+    if (action == interior || action == arcs) {
+        exact_support(p, rows, size, action == interior);
+        free(storage);
+        return true;
+    }
+
+    bool ok = cover(rows, size, p);
     free(storage);
     return ok;
 }
 
 static void usage(void)
 {
-    puts("Usage: realize [-j JOBS] [-n ORDER] [-t | -d] [HEX ...]\n"
+    puts("Usage: realize [-j JOBS] [-n ORDER] [-t | -W | -d | -I | -A | -L] [HEX ...]\n"
          "Read hex values from arguments or whitespace-separated stdin.\n"
          "  -n, --order N    cyclic window width 2..10, default 4\n"
          "  -j, --jobs J     worker limit, default available CPUs\n"
          "  -d, --degrees    retain loops and report raw directed degrees\n"
          "  -t, --target     read adjacency rows, infer N if omitted, emit a cover\n"
          "                   (bit j in row i denotes edge i-j, exit 1 if impossible)\n"
+         "  -W, --weighted   as -t, maximize new arrows per chosen edge (serial)\n"
+         "  -I, --interior   largest realizable subgraph of a given simple graph\n"
+         "  -A, --arcs       supported arrows in a given graph or directed domain\n"
+         "  -L, --local      directed predecessor/successor pruning to a fixed point\n"
+         "                   -I, -A and -L take hex rows and emit hex rows\n"
          "  -h, --help       show this help\n"
          "Default: test the loopless simple undirected union for strong regularity.");
 }
@@ -408,26 +564,37 @@ int main(int argc, char **argv)
     const struct option opts[] = {
         {"jobs", required_argument, NULL, 'j'},
         {"order", required_argument, NULL, 'n'},
+        {"weighted", no_argument, NULL, 'W'},
+        {"interior", no_argument, NULL, 'I'},
+        {"arcs", no_argument, NULL, 'A'},
+        {"local", no_argument, NULL, 'L'},
         {"degrees", no_argument, NULL, 'd'},
         {"target", no_argument, NULL, 't'},
         {"help", no_argument, NULL, 'h'},
         {0}
     };
     unsigned jobs = 0, n = 0;
-    bool target = false, degrees = false;
+    enum action action = inspect_union;
+    unsigned modes = 0;
     int opt;
-    while ((opt = getopt_long(argc, argv, "j:n:dth", opts, NULL)) != -1) {
+    while ((opt = getopt_long(argc, argv, "j:n:dtWIALh", opts, NULL)) != -1) {
         switch (opt) {
         case 'n': n = (unsigned)number(optarg, 2, max_order, "order"); break;
         case 'j': jobs = (unsigned)number(optarg, 0, 4096, "jobs"); break;
-        case 'd': degrees = true; break;
-        case 't': target = true; break;
+        case 'd': action = raw_degrees; modes++; break;
+        case 't': action = make_cover; modes++; break;
+        case 'W': action = weighted_cover; modes++; break;
+        case 'I': action = interior; modes++; break;
+        case 'A': action = arcs; modes++; break;
+        case 'L': action = local; modes++; break;
         case 'h': usage(); return 0;
         default: return 2;
         }
     }
-    if (target && degrees)
-        fail("--target and --degrees are mutually exclusive");
+    if (modes > 1)
+        fail("select one operation");
+    bool target = action != inspect_union && action != raw_degrees;
+    bool want_cover = action == make_cover || action == weighted_cover;
     struct list input = read_input(argc - optind, argv + optind);
     if (target && !n) {
         n = 2;
@@ -444,7 +611,7 @@ int main(int argc, char **argv)
         for (unsigned l = (size + 63) / 64; l < max_size / 64; ++l)
             if (row->limb[l])
                 fail("input value too wide");
-        if (target) {
+        if (action == interior || want_cover) {
             if (has(row, (unsigned)i))
                 fail("self-loop in target");
             for (unsigned j = 0; j < i; ++j)
@@ -454,8 +621,10 @@ int main(int argc, char **argv)
     }
 
     bool ok = true;
-    if (target) {
-        for (unsigned i = 0; i < size; ++i) {
+    if (action == local) {
+        local_support(input.data, size);
+    } else if (target) {
+        for (unsigned i = 0; want_cover && i < size; ++i) {
             if (!memcmp(&input.data[i], &(struct bits){0}, sizeof(struct bits))) {
                 fprintf(stderr, "No cover. Isolated vertex %u.\n", i);
                 ok = false;
@@ -463,9 +632,9 @@ int main(int argc, char **argv)
             }
         }
         if (ok)
-            ok = realize(input.data, size, jobs);
+            ok = realize(input.data, size, jobs, action);
     } else {
-        analyze(input, size, degrees, jobs);
+        analyze(input, size, action == raw_degrees, jobs);
     }
     free(input.data);
     if (fflush(stdout) || ferror(stdout))
