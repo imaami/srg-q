@@ -1,0 +1,28 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=23mm,bottom=23mm]{geometry}
+\usepackage{calc,amsmath,amssymb,booktabs,longtable,array,xcolor,fontspec,titlesec,enumitem,etoolbox}
+\usepackage[colorlinks=true,urlcolor=teal,linkcolor=teal]{hyperref}
+\setmainfont{Latin Modern Roman}
+\setsansfont{DejaVu Sans}
+\setmonofont[Scale=0.80]{DejaVu Sans Mono}
+\definecolor{sea}{HTML}{007974}
+\definecolor{ink}{HTML}{142E44}
+\definecolor{body}{HTML}{1E2A34}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.2pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{3em}
+\setlist{leftmargin=1.6em}
+\pagestyle{empty}
+\setcounter{secnumdepth}{1}
+\titleformat{\section}{\fontsize{17}{21}\selectfont\sffamily\bfseries\color{ink}}{\textcolor{sea}{\thesection}}{0.65em}{}
+\titleformat{\subsection}{\fontsize{12}{15}\selectfont\sffamily\bfseries\color{sea}}{}{0em}{}
+\titleformat{\subsubsection}{\fontsize{10.5}{13}\selectfont\sffamily\bfseries\color{ink}}{}{0em}{}
+\titlespacing*{\section}{0pt}{15pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{0pt}
+\newcommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{2pt}}
+\BeforeBeginEnvironment{longtable}{\begingroup\small\setlength{\tabcolsep}{3pt}}\AfterEndEnvironment{longtable}{\endgroup}
+\clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+\raggedbottom
+\begin{document}
+\color{body}

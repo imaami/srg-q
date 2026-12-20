@@ -18,7 +18,21 @@ small group of words to cover a graph. They have different answers.
 * **Complete bipartite targets.** Among cuts given by an affine function
   of label bits, the unique solution for $n\ge3$ is the Pascal cut, even
   with one orientation per edge. There is a closed form for every legal
-  word. Nonlinear cuts give additional solutions at 64 vertices.
+  word. Nonlinear cuts give additional solutions at 64 vertices and
+  at every order $n\ge8$. At every such order either central address,
+  $2^{n-3}$ or $2^{n-3}-1$, may be switched individually. Section 12
+  proves this by classifying the pairs of exchanges that interact.
+* **A separation at order 13.** Flipping two Pascal entries leaves
+  24,576 crossing arrows impossible. All 16,777,216 undirected edges
+  can still be covered. There are exactly 123 covers and a unique
+  minimum of 4,088 words. Section 10 gives a short certificate.
+* **Independent changes.** At least $\Omega(N/(n\log n))$ entries
+  can be switched independently for all sufficiently large $n$.
+  For any list of $k$ changes, even interacting ones, both coverage
+  questions are decidable in time polynomial in $n$ and $k$.
+* **The cost of covering a cut.** Among $2^d$ Pascal words, the maximum
+  number that one can omit is $2^{d-\Theta(d/\log d)}$, where $d=n-1$.
+  A large family of nonlinear cuts shares this asymptotic behavior.
 * **XOR symmetry.** An independence-number obstruction excludes two
   infinite families of parameters under XOR-invariant numberings.
   A different family gives a verified 187-word cover of an
@@ -655,8 +669,77 @@ shown. The group counts are for minimum undirected covers.
 The two nonlinear tables at 64 are interchanged, up to color inversion,
 by the label map $x\mapsto63-x$. Yet the two minimum group counts differ.
 Consequently this relabeling of the target does not preserve the family
-of machine covers. The general question whether every undirected balanced
-cut at $N\ge8$ also admits bidirectional coverage remains open here.
+of machine covers. Section 10 gives a larger cut for which even
+the two notions of coverage differ.
+
+## Complete classification through 64 vertices, including unequal sides
+
+**Finite theorem.** For $N=8,16,32,64$, every complete bipartite graph
+realizable as a union of whole loopless layers on the fixed labels, with
+both sides nonempty, has equal sides and supports **both** orientations
+of every crossing edge. The numbers of distinct cuts are $1,1,1,3$,
+respectively. This holds even though only one orientation per edge
+is required and no a priori algebraic condition is placed on the colors.
+
+The extra step is an exhaustive search over partial colorings. Fix
+$c(0)=0$ to quotient out exchanging sides. Let $Z,O$ be the sets of
+vertices already assigned colors zero and one. For each phase $i$, keep
+a set $A_i$ of possible targets and a set $R_i$ of required neighbors.
+Start with
+
+$$
+(A_i,R_i)=
+\begin{cases}
+(V\setminus Z,O)&i\in Z,\\
+(V\setminus O,Z)&i\in O,\\
+(V\setminus\{i\},\varnothing)&i\notin Z\cup O,
+\end{cases}
+$$
+
+where $V=\{0,\ldots,N-1\}$. This includes every possible legal arrow
+in any completion, and only pairs that must cross belong to $R_i$.
+
+On an ascending pass intersect $A_i$ with the possible successors of
+$A_{i-1}$, then on a descending pass with the possible predecessors of
+$A_{i+1}$. All subscripts wrap. The successor set of $x$ is
+$\{\lfloor x/2\rfloor,\lfloor x/2\rfloor+N/2\}$, and the predecessor
+set is $\{2x,2x+1\}$ reduced modulo $N$. After each intersection reject
+a node if its updated row is empty or some $j\in R_i$ satisfies both
+$j\notin A_i$ and $i\notin A_j$. Inductively these intersections
+preserve every word legal for any completion. A nonempty cut needs at
+least one such word and has to cover every already required pair. Thus
+each rejection certifies the entire subtree.
+
+At each surviving node try both colors for the next vertex, taking
+quartets $2t,2t+1,2t+N/2,2t+N/2+1$ in increasing $t$. This order exposes
+the two kinds of overlap constraints early. At a complete assignment
+test whether each pair differing only in its lowest or highest bit
+contains both colors. No test of balance is used.
+
+| $N$ | Nodes visited | Surviving leaves | Both ends flip | Exceptional mask |
+|---:|---:|---:|---:|---:|
+| 4 | 13 | 2 | 1 | `0xc` |
+| 8 | 75 | 3 | 2 | `0x7e` |
+| 16 | 751 | 9 | 8 | `0x7ffe` |
+| 32 | 21,781 | 129 | 128 | `0x7ffffffe` |
+| 64 | 12,517,779 | 32,769 | 32,768 | `0x7ffffffffffffffe` |
+
+The mask has bit $i$ equal to $c(i)$. For every listed $N\ge8$ the
+sole exception to endpoint bipermutivity has $Z=\{0,N-1\}$. It admits
+no legal word. At all consecutive positions $1,\ldots,N-2$ the window
+would be either all zeros or all ones. The windows overlap, so they
+would all agree. They cover the entire word since $n\ge3$, forcing a
+constant word and a loop. The remaining candidates are exactly the
+normalized endpoint-bipermutive tables. Applying the seed graph test
+to those tables gives the stated counts and checks that every feasible
+case has all seeds closing. At $N=4$ the exceptional mask is feasible,
+so the bound on $N$ matters.
+
+To reproduce the partial-coloring census, compile and run
+`localcuts.c`. The output is recorded in `tests/localcuts.expected`.
+The seed test is independent of this enumeration. Together they
+establish the finite theorem. The unrestricted classification for
+$N\ge128$ remains open here.
 
 # 6  A restriction on XOR-invariant numberings
 
@@ -1551,7 +1634,1433 @@ A second block of $d$ steps from each end gives sets of size at least
 $M-8d>M/2$ for $d\ge7$. They intersect at the midpoint. This supplies
 a closed word for the selected edge and completes the proof.
 
-# 10  Reproduction and remaining questions
+# 10  A cut that loses arrows but covers every edge
+
+## How far a one-lap permutation can be from closing
+
+For $n\ge3$ the one-lap permutation on the $M=N/2$ seeds is even.
+Indeed the two possible step permutations differ by flipping the
+high state bit, a product of $M/2$ disjoint transpositions. This number
+is even. Every phase therefore has the same sign, and the lap contains
+an even number of phases. As a result any nonidentity lap moves at
+least three seeds.
+
+The lower bound is attained. At order 11, flip the Pascal middle-table
+entries 132 and 276, numbered from zero. The one-lap permutation has
+just the cycle $(83,731,753)$ off its fixed set. Thus 1,021 of 1,024
+seeds close, yet nine unordered crossing pairs are missed. In
+particular, just bounding the number of fixed seeds from below by
+a large fraction does not settle the undirected coverage question.
+
+There is also a universal forced seed. Every endpoint-bipermutive cut
+separates 0 and 1. The proposal $0\to1$ forces $1\to0$ because the
+other possible next label $M$ has the color of 1. Hence both proposals
+belong to seed 1. Even an undirected cover requires this seed to close.
+In particular a cover with $k$ whole words supplies at most $kN-1$
+distinct pairs, so $k\ge N/4+1$. Any undirected solution with a
+nonidentity lap must therefore have between 3 and $N/4-1$ moving seeds.
+
+## Undirected coverage does not imply bidirectional coverage
+
+**Counterexample.** At order 13, flip just entries 10 and 1,210 of the
+Pascal middle table. Equivalently, for $0\le x<8192$ let
+
+$$
+c(x)=x_0\oplus x_4\oplus x_8\oplus x_{12}
+\oplus [\lfloor x/2\rfloor\bmod 2048\in\{10,1210\}].
+$$
+
+The resulting complete bipartite graph $K_{4096,4096}$ has parameters
+$\operatorname{SRG}(8192,4096,0,4096)$ and is a union of
+whole cyclic words. No such union realizes both orientations of each
+crossing pair.
+
+**Proof by finite verification.** The coloring is endpoint-bipermutive.
+Hence at every phase each crossing arrow belongs to a unique initial
+seed, and only fixed seeds of the one-lap permutation give legal words.
+For this table the return permutation has precisely one nontrivial
+cycle, $(1264,1508,1504)$. In particular, the arrows proposed by
+these three seeds are impossible. There are exactly $3\cdot8192=24,576$
+such arrows. No pair loses both orientations.
+
+The standalone verifier `exception.c` checks this directly. For each of
+the 4,096 seeds it applies the recurrence for 8,192 steps, recording
+the low state bit before each step. It prints each nonfixed seed and
+its image. For each fixed seed it rereads the resulting cyclic word
+and rejects same-color arrows. It marks both orientations in a bit
+matrix for the 4,088 words of the minimum cover specified below.
+The union contains exactly $16,777,216=4096^2$ unordered edges, the
+entire cut. This proves the claim without any assumption about the
+optimal number of layers. It also shows that the parity bound of three
+moving seeds is sharp even among undirected-realizable cuts with
+nonidentity return permutation.
+
+## A unique minimum group at order 13
+
+For the order-13 cut obtained by flipping Pascal table entries 10 and
+1210, exactly three of the 4,096 seeds fail to close, namely 1264,
+1504 and 1508. They must be omitted. Of the 4,093 remaining seeds,
+2,937 have their own two-cycle and another 1,137 conflict with at
+least one mandatory omission. This leaves 19 optional omissions.
+
+There is a short certificate of the unique optimum. Remove 485 from
+these 19 and partition the rest into four classes.
+
+$$
+\begin{aligned}
+&\{228,1605,1608,1616,1736,2555,2810,3113\},\\
+&\{234,244,2599,2795\},\\
+&\{480,2536,3324\},\\
+&\{501,1680,2523\}.
+\end{aligned}
+$$
+
+Within each class any two seeds conflict. Thus five optional omissions
+require 485. Among the remaining candidates this seed is compatible
+only with $228,244,480,501,2599$. The last of these conflicts with
+244, 480 and 501, while the other four are mutually compatible.
+Consequently the **unique minimum group has 4,088 whole words**.
+Generate one word from each seed except
+
+$$
+\{228,244,480,485,501,1264,1504,1508\}.
+$$
+
+The independent checker `omit.py` tests these claims directly on pairs
+of trajectories $A,B$ by checking for an index $i$ with $B[A[i]]=i$.
+Enumerating the $2^{19}$ subsets also gives the entire distribution.
+For $k=0,\ldots,5$ extra omissions, the counts of groups with
+$4093-k$ words are respectively $1,19,56,38,8,1$, totaling 123 covers.
+
+```sh
+./pascal -n 13 --flip 10 --flip 1210 --all
+python3 omit.py
+```
+
+## A census of order-13 double flips
+
+The program `pairscan.c` checks the one-lap permutation for each of the
+$\binom{2048}{2}=2,096,128$ pairs of distinct Pascal table entries.
+Exactly 94,017 pairs give the identity. Exactly 15,932 pairs move three
+seeds. Among these, 62 give undirected coverage. No pair moving more
+than three seeds gives undirected coverage. So exactly 94,079 pairs work
+in the undirected model. These figures concern the entire two-entry
+search at this order, without a restriction on the moving set.
+
+For clarity, the scan works in coordinates moving with the Pascal
+recurrence. Let $A$ shift the 12-bit state right, inserting the XOR of
+its bits 0, 4 and 8 in the top bit. At phase $i$, write the state as
+$A^i(z\oplus o_i)$, with $o_0=0$. Each of the two changed entries $t$
+exchanges the effects of the two inputs $2t,2t+1$ to the ordinary
+recurrence. Thus we first swap the two labels
+
+$$
+A^{-i}(2t)\oplus o_i,\qquad A^{-i}(2t+1)\oplus o_i
+$$
+
+in the moving coordinates, then update
+$o_{i+1}=o_i\oplus(1\oplus c(i))A^{-i}(1)$. Here $A$ maps state 1
+to the high-bit vector. The scan stores the inverse permutation so a
+swap requires exchanging only two array entries.
+
+The characteristic polynomial is $(1+z)^{12}$ over the binary field,
+so $A^{16}=I$. The unperturbed offset returns to zero by Pascal closure,
+and each altered forcing bit in the first half has a matching alteration
+4,096 positions later with identical $A^{-i}(1)$. The final offset
+therefore vanishes. The nonfixed keys of the inverse permutation are
+exactly the moving seeds. If seed 1 moves or more than 2,047 seeds
+move, the necessary tests above exclude a cover. For every other
+nonidentity case the program follows the moving seeds in ordinary
+coordinates and searches for mutually reversed proposals. It can
+reject a candidate as soon as it finds such a pair in a square prefix
+of the arrow matrix. Acceptance requires checking the entire square.
+
+The 62 successful nonidentity cases are tabulated by their two
+addresses and number of moving seeds in `results/undirected13.txt`.
+The independent compressed calculation in Section 13 checks each of
+them. The minimum sizes across these cuts range from 4,081 to 4,090.
+
+```sh
+make exception pairscan pascal
+./exception
+./pairscan | diff -u results/undirected13.txt -
+python3 -B tests/check13.py
+```
+
+## A counterexample to reflection symmetry
+
+Consider the order-10 Pascal table $g$ on the 256 middle labels.
+Let $A$ flip entries 48, 124 and 252, and $B$ flip entries 3, 131
+and 207. These index triples are related by $t\mapsto255-t$.
+As the Pascal coloring at this order has even Hamming weight in
+its coefficient vector, it is unchanged by complementing all label
+bits. Consequently $c_B(i)=c_A(1023-i)$.
+
+For $A$, every seed closes. For $B$ the moving set is exactly
+
+$$
+\{68,78,81,91\}+\{0,32,128,160\},
+$$
+
+where the plus denotes pairwise integer sums. Each moving seed is
+sent to its bitwise XOR with 31. This reversed cut misses 296
+unordered crossing pairs. For example $7\to20$ is proposed by
+seed 100 and $20\to7$ by seed 206, both of which move.
+Thus reversing the label order can destroy coverage altogether.
+
+The short verifier `moving.py` checks both examples by direct
+one-lap evaluation from every seed. It reconstructs the integer
+from each closing path and rereads all its windows. For nonclosing
+paths it forms the matrix of lost arrows and counts pairs losing
+both directions.
+
+## Search checks
+
+Using the mandatory seed-1 test, `./partitions -n 7 -u` searches all
+$2^{31}$ normalized endpoint-bipermutive tables at order 7. The
+only successful one is the Pascal table `0x33cc33cc`. The test
+enumerates endpoint-bipermutive colorings only. For each surviving
+table, simulate every seed. Record arrows of nonclosing seeds,
+rejecting immediately when both orientations of a pair are recorded.
+
+The `-k` mode instead enumerates the distinct ways to flip exactly
+$k$ entries of the Pascal middle table, including entry zero.
+The number of inputs in a row is $\binom{2^{n-2}}{k}$.
+Each cell of the table below is the number of successful flip sets.
+For each search shown, undirected coverage and bidirectional
+coverage give the same set. A dash denotes an unreported search.
+
+| Order | Two flips | Three flips | Four flips |
+|---:|---:|---:|---:|
+| 8 | 2 | 0 | 0 |
+| 9 | 286 | 854 | 3,692 |
+| 10 | 1,268 | 10,515 | — |
+| 11 | 6,026 | — | — |
+
+At order 8 the two successful pairs are $\{7,23\}$ and
+$\{40,56\}$. Neither consists of successful individual flips.
+No five- or six-flip set works at this order either. At order 10
+exactly one successful triple has an unsuccessful reflection,
+namely the triple of $A$ above.
+
+For example, the following commands reproduce and compare the
+order-10 triple lists. Each line contains a sorted tuple of indices.
+
+```sh
+./partitions -n 10 -k 3 > both.txt
+./partitions -n 10 -k 3 -u > undirected.txt
+cmp both.txt undirected.txt
+wc -l both.txt
+```
+
+# 11  A large family of nonlinear cuts from Pascal switches
+
+Put $d=n-1$, $m=d-1$, $N=2^n$, $Q=2^a\le d<2Q$, and $R=4Q$.
+Read each truth-table address as an $m$-bit integer, low bit first.
+Let $c_0$ be the Pascal coloring, so its label bits have coefficients
+given by $(1+z)^d$ modulo two. For a set $J$ of addresses change the color to
+
+$$
+c(x)=c_0(x)\oplus [\lfloor x/2\rfloor\bmod 2^m\in J].
+$$
+
+**Theorem.** For every $n\ge8$ some nonempty $J$ gives a nonlinear
+cut with all crossing arrows realizable. Moreover for all $Q\ge32$
+there is a set of at least
+
+$$
+\frac{2^m}{16Q(128Q^2+1)}
+$$
+
+addresses such that **every subset** gives a solution, including
+the empty subset. This gives at least $2^{\Omega(N/n^3)}$ different
+numbered cuts. All but the empty switch set in this construction
+give nonlinear colorings. Exchanging the colors does not identify any
+of these cuts.
+
+The proof below uses a sufficient test on $O(n)$ phases. It applies
+even when the full sweep of $2^n$ phases cannot be run. The bounds
+concern numbered cuts, all isomorphic as abstract graphs. Section 12
+sharpens the asymptotic count using a common prefix.
+
+## A pure block and its transpositions
+
+Let $D=1+T$ over $\mathbb F_2$, with $T$ shifting one position forward.
+The state consists of the next $d$ word bits, so at position $i$ the
+linear step appends one bit according to
+
+$$
+D^d w_i=u_i.
+$$
+
+Write the step as $A v+u_i e$, with $e$ the highest unit vector and
+$A$ the zero-forcing step. The low coefficient of $(1+z)^d$ is one,
+so $A$ is invertible. It satisfies $(A+I)^d=0$ by the recurrence.
+The states $v,Av,\ldots$ expose the $d$ original bits in their successive
+low bits, so a homogeneous trajectory is determined by its first $d$
+bits. In particular $A^{2Q}=I$.
+
+Consider a block of $R$ positions with forcing
+
+$$
+u_h(i)=1\oplus h\oplus c_0(i),\qquad 0\le i<R,\qquad h\in\{0,1\},
+$$
+
+extended periodically. This is the original Pascal forcing restricted
+to any aligned block, with $h$ the contribution from higher position bits.
+Every seed returns after $R$ steps. Indeed the binomial functions
+$E_b(i)=\binom{i}{b}\bmod2$ have $D E_b=E_{b-1}$, and bit $j$ is
+$E_{2^j}$. All terms in $u_h$ have index at most $R/2=2Q$, so each
+lifts under $D^d$ by adding $d$ to its index, still strictly below $R$.
+Thus a periodic particular solution exists. Differences of solutions
+are homogeneous and $A^R=I$.
+
+Let $B_{i,h}$ take a seed to its affine state at phase $i$ of such
+a block. It has linear part $A^i$. Now change the **feedback** table
+on $J$, keeping the forcing $u_h$ unchanged for the moment.
+At each phase, just before the original step, this swaps states
+$2t,2t+1$ for every $t\in J$. In coordinates following $B_{i,h}$
+these are the transpositions with unordered endpoints
+
+$$
+\mathcal E_{i,h}(t)=
+\{B_{i,h}^{-1}(2t),\ B_{i,h}^{-1}(2t+1)\}.
+$$
+
+Since $B_{R,h}=I$, their ordered product is exactly the nonlinear
+block permutation $P_h$ on seeds. This identity requires no assumption
+on how often the changed addresses are encountered.
+
+## A sufficient test
+
+Restrict $J$ to multiples of $2R=8Q$. Suppose all the pairs
+$\mathcal E_{i,h}(t)$ for $0\le i<R$, $h=0,1$, $t\in J$
+are disjoint or identical. Their transpositions commute. Therefore
+$P_0,P_1$ are commuting involutions, allowing the identity.
+
+Divide the full lap into aligned groups of four blocks. Each group
+contains an even number of each value of $h$, because the high-bit
+contribution is affine in the two low bits of the block number.
+Thus without changing the forcing, each group acts as the identity.
+
+It remains to change the **forcing** from $1\oplus c_0(i)$ to
+$1\oplus c(i)$. An address $t\in J$ flips this forcing at positions
+$2t,2t+1$ and again half a lap later. Both pairs occur at the first
+two steps of groups since $2t$ is divisible by $4R$ and $N/2$ is
+also divisible by $4R$ for $n\ge8$. There is at most one pair per group.
+
+Write $g$ for the changed middle table and $s$ for the current state.
+Flipping both forcing bits has exactly the effect of first applying
+a fixed involution $V$ to the state and then running the two unchanged
+steps. For $b=\lfloor s/2\rfloor$ its action is
+
+$$
+s_1\gets s_1\oplus1,\qquad
+s_0\gets s_0\oplus1\oplus g(b)\oplus g(b\oplus1),
+$$
+
+with all other bits unchanged. Indeed the first appended bit agrees
+with the one produced by the flipped forcing. The states after this
+step differ only at the low bit, compensating the second forcing flip.
+Applying $V$ twice cancels since the two table addresses exchange.
+Hence each modified group acts as $V$, independent of the two forcing
+bits and all high position bits. Exactly $2|J|$ groups are modified.
+The lap therefore closes for every seed. All crossing arrows occur.
+
+## How many addresses can pass the test?
+
+There are $U=2^m/(8Q)$ aligned addresses. First discard an address if
+two of **its own** phase pairs intersect without being identical.
+
+For any pair at phase $i$ the XOR of its endpoints is $A^{-i}e_0$,
+where $e_0$ is the lowest unit vector. Consequently phases at distance
+divisible by $2Q$ are harmless, even across choices of $h$. Intersecting
+pairs then coincide.
+
+Phases at distance $Q$ or $3Q$ cannot intersect for a fixed address.
+Swap their order modulo $R$ so the distance is $Q$. An intersection
+would give affine trajectories $w,w'$ starting at the same seed with
+forcing $u_h,u_{h'}$ and the same middle pattern at phases $i,i+Q$.
+Since their difference has zero initial state,
+
+$$
+w'_l\oplus w_l=(h\oplus h')E_d(l).
+$$
+
+Thus on $l=i+1,\ldots,i+m$ the sequence $D^Qw_l=w_l\oplus w_{l+Q}$
+equals $(h\oplus h')E_d(l+Q)$. Apply $D^{d-Q}$. On $Q-1$ consecutive
+positions this yields
+
+$$
+u_h(l)=(h\oplus h')E_Q(l+Q).
+$$
+
+The left side changes across every aligned even-odd pair, since the low
+Pascal coefficient is one. The right side is constant across such pairs
+since $E_Q$ is bit $a$. A run of $Q-1\ge3$ positions contains such a
+pair, giving a contradiction.
+
+For every remaining phase difference $\Delta$ put
+$k=2^{v_2(\Delta)}\le Q/2$. The affine transformation from one of the
+two states to the other, following the same seed, has linear part
+$A^\Delta$. An intersection at the same address would therefore require
+
+$$
+(A^\Delta-I)(2t+b)=\text{a fixed vector}
+$$
+
+for some specified incoming and outgoing low bits $b,b'$. There are
+four choices of these bits. The kernel consists of states of period
+dividing $k$, since the order of $A$ divides $2Q$ and
+$\gcd(2Q,\Delta)=k$. Such a state is determined by its first $k$ bits.
+The first $a+4$ bits of $2t+b$ are fixed by alignment and $b$.
+Consequently at most $2^{\max(k-a-4,0)}$ aligned addresses can solve
+each equation. This follows by subtracting any one solution.
+
+For $k=Q/2$ there are at most $32Q$ unordered phase pairs including
+the choices of $h,h'$. Indeed each of the $8Q$ phase labels has four
+such time differences modulo $4Q$ and two choices of the other forcing.
+For smaller $k$ use the crude upper bound $32Q^2$ for all unordered
+phase pairs. For $Q\ge32$ this discards at most
+
+$$
+8\cdot2^{Q/2}+128Q^2\,2^{\max(Q/4-a-4,0)}<U/2.
+$$
+
+To see the last inequality, use $U/2\ge2^Q/(32Q)$. At $Q=32$ the
+two terms sum to 655,360, below 4,194,304. Under doubling $Q$ both
+ratios to $2^Q/(32Q)$ decrease, since the exponents in the numerator
+increase by at most $Q/2$ and $Q/4$ respectively while the polynomial
+factors increase by at most eight.
+
+Finally, greedily take a remaining address and discard all others whose
+pairs touch any of its pairs. There are at most $16Q$ endpoints to
+protect and, for each endpoint and each of $8Q$ phase labels, a unique
+address using it. Each choice removes at most $128Q^2+1$ addresses
+including itself. This proves the claimed lower bound. Every subset
+of the retained set passes the test. Its nonempty subsets give functions
+whose difference from the Pascal table has positive weight below $2^{m-1}$,
+impossible for a nonzero affine Boolean function. The same weight bound
+excludes identifying two subsets by color exchange.
+
+## The finite orders
+
+The test above works directly at $11\le n\le32$ with the respective
+single addresses
+
+~~~
+192 64 128 320 192 64 128 128 128 128 128
+256 256 128 128 128 128 128 128 640 384 128
+~~~
+
+At $n=8,9,10$ the single addresses 32, 64, 128 are verified by a direct
+full-lap check of all seeds. At $n=6$ the same central construction
+works with address 8. The mirror address $2^{m-1}-1$ works at these
+four orders as well. A normalized exhaustive search at $n=7$ found
+only the Pascal table. The existence result for $n\ge8$ uses no
+assumption about that search.
+
+# 12  How many table entries can vary independently?
+
+The general counting argument for commuting transpositions loses
+a polynomial factor in the window width. Here we improve the result to
+
+$$
+\#\{\text{numbered cuts}\}\ \ge\ 2^{\Omega(N/(n\log n))}.
+$$
+
+In fact the independent choices are individual addresses in a single
+table. The proof uses short marker strings. All indices within an
+address below are in reading order, starting at its least significant
+bit. Write $d=Q+r$, $Q=2^a$, $0\le r<Q$, $m=d-1$, $R=4Q$ as before.
+
+## When the low bits of the forcing have short period
+
+Suppose first $0\le r<a$ and $a\ge3$. Every position bit participating in the
+Pascal color either has index at most $r$ or at least $Q$. This follows
+by expanding $(1+z)^d=(1+z^Q)(1+z)^r$ over the binary field.
+On aligned intervals of length $4Q$ the high part is constant.
+Use two identical blocks of length $2Q$. An affine trajectory returns
+after either block, since the low forcing has binomial indices at most
+$2^r$ and $d+2^r<2Q$ for $a\ge2$ in this range.
+
+Choose addresses that all begin with $a+1$ zeros and have no nonempty
+proper suffix equal to a prefix of any chosen address, themselves
+included. No seed can undergo two switches at different phases of the
+same block in the unmodified affine coordinates. Indeed, order the two
+phases around the circle so the forward separation $k$ lies in $[1,Q]$.
+For $k<m$ the two middle strings would overlap, violating the suffix
+condition. If $k\ge m$ then $r\le1$.
+
+* For $r=0$ the two halves of the word differ by the alternating forcing
+  $w_{i+Q}+w_i=1+h+i_0$, where $h$ is the constant high part.
+  Separation $Q$ would give equal zero prefixes in both halves.
+  At separation $Q-1$ compare the first two middle bits of the first
+  occurrence with bits two and three of the second. Both cases force
+  two consecutive zeros in the alternating forcing.
+* For $r=1$ the only remaining separation is $Q$. The XOR of the
+  two halves has three consecutive zeros. Applying $D$ gives two
+  consecutive zeros of the forcing. Here the low part is $i_0+i_1$,
+  so **two** consecutive zeros could occur across a pair boundary.
+  With four prefix zeros one gets three consecutive forcing zeros,
+  which is impossible since an aligned even-odd pair always differs.
+
+Thus for $a\ge3$ each block is an involution. Two equal blocks cancel.
+A switch at a multiple of $2Q$ flips the external forcing on the
+first two positions of such a two-block interval, including the repeated
+pair half a lap later. The same fixed involution $V$ from the preceding
+proof accounts for each pair, so the complete lap closes.
+
+For large $a$, use all strings beginning with $a+1$ zeros followed by a
+one, ending in one and containing no further run of $a+1$ zeros.
+A shorter overlap ends in a one against a zero. A longer one would
+create another such run. Among the $2^{m-a-3}$ strings with the prescribed
+ends, at most a fraction $m/2^{a+1}$ have another run by a union bound.
+Here $m=Q+r-1\le Q+a$, leaving $\Omega(2^m/Q)$ independent addresses.
+
+### Why the two six-bit-window exceptions work
+
+Take $n=6$, $Q=4$, $d=5$, $m=4$, and the single address 8.
+Its string is $0001$ in reading order. To handle the shorter three-bit
+prefix at this order, use equality of the *whole* string at separation
+$Q$. It gives four consecutive zeros in the XOR of the halves. This
+is the only place where the preceding proof needs adjustment.
+The address 7 gives $1110$, also with no proper overlap. The external
+forcing now flips the **last** two steps of the interval. This has the
+effect of a fixed involution on the output state. Its second-highest
+bit flips and its highest bit flips by
+$1+g(b)+g(b\oplus2^{d-2})$, where $b$ encodes the low $d-1$
+bits of that output. Indeed the first changed bit enters the second
+step as the highest input bit, changing the table address accordingly.
+This involution also appears twice and cancels. The same argument
+applies at every $d=Q+1$ for the addresses $2^{m-1}$ and $2^{m-1}-1$
+separately. Their union need not work, as the two strings can overlap.
+
+## Long forcing periods and a small set of possible masks
+
+Now assume $r\ge a$ and $a$ sufficiently large. Return to the two
+affine blocks of length $R$ with forcings $u_h$. For a fixed seed,
+changing $h$ changes its trajectory by $E_d$, the solution to
+$D^d E_d=1$ with the first $d$ bits zero. Also
+
+$$
+w(i+2Q)+w(i)=D^{2Q-d}u_h(i)=H(i),\qquad
+H=\sum_{\substack{0\le j\le a+1,\ j\subseteq d \\2^j\ge 2Q-d}}
+E_{d+2^j-2Q},
+$$
+
+where $j\subseteq d$ denotes bitwise inclusion. This follows by the
+binomial basis identity $D E_b=E_{b-1}$. The function $H$ is independent
+of both the seed and $h$. In particular the four masks
+$0,E_d,H,H+E_d$ suffice to account for changing $h$, shifting by $2Q$,
+or doing both.
+
+**Factor bound.** The four masks together have at most $32b$ different
+strings of length $b$ at arbitrary starting positions. Let $B$ be the
+smallest power of two at least $b$. On aligned blocks of length $B$
+the terms with $2^j<B$ have indices less than $B$, hence always repeat
+the same pattern. The remaining indices all reduce to $d\bmod B$.
+Each corresponding binomial term restricts to either zero or the pattern
+$E_{d\bmod B}$ by the binary digit rule. The same holds for $E_d$.
+There are therefore at most four aligned patterns, giving at most
+$16B\le32b$ factors across two consecutive blocks and all offsets.
+
+If two transpositions intersect at phases congruent modulo $2Q$, they
+are identical because they have equal XOR directions. Otherwise choose
+the order so their separation modulo $2Q$ is $1\le k\le Q$. For each
+of their common seed's two middle strings, the second is seen starting
+$k$ places into the first trajectory, up to XOR with one of the four
+masks. This statement remains true around the wrap since both blocks
+are periodic of length $4Q$. We will rule out all these intersections.
+
+## Selecting a common prefix
+
+Set $L=a+3$, $s=\lceil\log_2 L\rceil+12$ and $S=L+s$.
+Choose a common prefix of $L$ zeros followed by a string $p$ of
+length $s$. This ensures alignment modulo $8Q$. Choose $p$ so that for
+every $k=1,\ldots,s$, the XOR of $p$ with a copy delayed by $k$ and
+zero-padded at the start is **not** a length-$s$ mask factor.
+Each of these maps of $p$ is invertible by forward substitution.
+At most $32s^2<2^s$ strings are excluded for large $a$.
+
+For $1\le k\le L$, compare the positions occupied by $p$ in the
+first address to the corresponding earlier positions in the second.
+The latter supply the delayed copy, or all zeros for $k\ge s$.
+Thus no overlap at these separations is possible.
+
+For larger $k$ take an otherwise uniformly random address with this
+fixed prefix. Put $b=\min(S,m-k)$. Discard the address if its segment
+at offsets $k,\ldots,k+b-1$ equals the first $b$ bits of the prefix
+XORed with **any** permitted mask factor. For $b=S$ the segment
+contains at least $\min(k,S)$ fresh random bits. The total discarded
+fraction from such separations is at most
+
+$$
+32 S(2^{-L}+Q2^{-S}).
+$$
+
+For $b<S$ there are at most $S$ possible separations and all compared
+bits are fresh for large $a$. Since $b\ge r-1\ge a-1$, these cost at
+most $32S^2 2^{1-a}$. The two bounds sum to less than $1/2$ for all
+sufficiently large $a$, since $S\le2L$ eventually and $2^s\ge4096L$.
+Every remaining address is compatible with every other, including
+itself. There are at least $2^{m-S-1}=\Omega(N/(n\log n))$ of them.
+
+This gives a constructive proof. One can enumerate a marker and test
+each proposed address using only polynomial work in $n$. Checking
+every pair of retained addresses is unnecessary.
+
+## A limit on this commutation argument
+
+For $d>Q$ the directions $A^{-i}e_0$ for $0\le i<2Q$ are distinct.
+Indeed $e_0,Ae_0,\ldots,A^{d-1}e_0$ span the state space by their
+successive leading bits. Their common period cannot divide $Q$,
+since the $d$ initial bits of a homogeneous word are arbitrary.
+It divides $2Q$. Thus for a fixed $h$ the $2Q|J|$ pairs at these
+phases must all be disjoint under the sufficient test, so
+$|J|\le N/(8Q)$. For $d=Q$ the period is $Q$ and the analogous
+bound is $N/(4Q)$. The marker construction is within a logarithmic
+factor of these bounds in window width. This upper bound applies only
+to the sufficient test. Other solutions may use noncommuting exchanges.
+
+## A single explicit switch for every order from eight on
+
+**Theorem.** For every $n\ge8$, changing just the Pascal entry
+$2^{n-3}$ gives bidirectional coverage. Changing just $2^{n-3}-1$
+also works. These two changes are considered separately.
+
+The addresses read $0^{d-2}1$ and $1^{d-2}0$ in window order.
+Unlike the preceding sufficient test, the proof allows transpositions
+to intersect without coinciding. Their intersections have a very
+particular form.
+
+For $n=8,9$ verify the two switches by direct simulation of every seed.
+For $10\le n\le64$ verify that **eight** consecutive aligned pure
+blocks, using the changed feedback but the original forcing, compose
+to the identity. In each eight-block group the high contribution is
+$h(q)=b\oplus c_0(qR)$ for $0\le q<8$. For each $b=0,1$ start with
+the identity permutation on the union of the endpoints of
+$\mathcal E_{i,h}$. For $q=0,\ldots,7$ and then $i=0,\ldots,R-1$
+exchange the owners of the two endpoints for $h=h(q)$. The final owner
+of each endpoint is itself. This finite check is implemented independently
+of the product algorithm in Section 13 by `tests/central.py`. The external
+forcing correction is given at the end of the proof.
+
+We now prove the eight-block identity for $n\ge65$. For $r<a$ the
+short-period argument above applies directly to the first address,
+which has no proper overlap. Complementing the trajectory exchanges
+the two patterns and preserves the affine forcing, since $D^d1=0$.
+This conjugates the pure permutations for the two choices. We can
+therefore concentrate on the first address with $r\ge a\ge6$.
+
+### Possible intersections
+
+Write $S=2Q$, $F=S-d$. Split each pure block into two halves of
+length $S$. At any fixed seed the four possible trajectories, indexed
+by the forcing choice $h$ and the half $\tau$, differ from the first
+by the masks
+$$
+h E_d+\tau H,\qquad h,\tau\in\{0,1\}.
+$$
+Indeed $w(i+S)+w(i)=H(i)$ as above. The masks have period dividing
+$S$, though $w$ itself may need $2S$. Both halves use the same
+exchange direction at a given relative phase.
+
+Consider two transpositions with a common seed and phases distinct
+modulo $S$. Order the phases around this circle and write them as
+$i,i+k$, where $1\le k\le Q$. A shift by $S$ across the boundary
+can be absorbed in the second mask. Denote the two corresponding
+trajectories by $w$ and $w'=w+U$, where
+$U\in\langle E_d,H\rangle$. Both middle patterns must equal
+$0^{d-2}1$. Put $s=i+d-1$. Then $U$ is one at $s$ and is zero on
+the preceding $d-k-2\ge r-2$ positions. Also $w'$ is zero from
+$s$ through $s+k-1$.
+
+Each term of $U$ after cancellation is $E_{P-F}$ for a power of
+two $F\le P\le S$. Suppose the smallest such $P$ were below 8.
+Then $U$ has a one at every position congruent to $P-F$ modulo
+$Q/2$. Indeed terms with larger powers up to $Q/2$ vanish there
+by reduction modulo their power. The terms with powers $Q,S$ also
+vanish since their required low part $Q-F$ exceeds
+$Q/2+P-F$. This contradicts the run of at least $r-2\ge Q-6$
+zeros.
+
+So every aligned eight-bit block of $U$ is either zero or the pattern
+$E_{d\bmod 8}$. Because $s$ follows at least four zeros,
+$s\bmod 8=d\bmod 8$. Any extra set bit in this three-bit residue
+could be cleared, giving a preceding one at distance 1, 2 or 4.
+In particular $i\equiv1\pmod8$. For $0\le j\le3$ we have
+
+$$
+U(s+j)=\binom{S-d-1}{j}\bmod 2.
+$$
+
+Indeed $d\bmod8$ must be a bitwise subset of $(d+j)\bmod8$,
+which is equivalent to adding $j$ without a carry. On crossing the
+block boundary the new residue is too small, giving zero in either
+possible block. The low bits of $S-d-1$ are the complement of those
+of $d$.
+
+If $k\ge4$, then $w=U$ at $s,\ldots,s+3$ and $w$ vanishes from
+$i+1$ to $s-1$. Thus $D^d w$ at $i+1,i+2$ gives the coefficients
+of degrees 2 and 3 of
+$(1+x)^d(1+x)^{S-d-1}=(1+x)^{S-1}$. Both are one. This is impossible
+since these positions are an aligned even-odd pair, with different
+forcing bits.
+
+Consequently $k\le3$. Now $U$ has at least $d-5>Q$ consecutive zeros.
+If its smallest power $P$ were below $Q$, every position congruent
+to $P-F$ modulo $Q$ would give a one by the same digit argument.
+The single term $E_r$ alone is excluded by its period $Q$.
+Thus the only possibilities are
+$E_d$ and $E_r+E_d=E_d(\cdot+Q)$. The first has a gap longer than $Q$
+only before $s=d$ modulo $S$, the second only before $s=d+Q$.
+Hence **every intersection of distinct directions starts at phase
+1 or $Q+1$**, with the corresponding difference mask.
+
+### Why the exchanges cancel
+
+At phases $1,2,3,4$ and separately at $Q+1,\ldots,Q+4$, regard equal
+masks as a single class. Different masks at the same phase give
+disjoint transpositions. Otherwise their difference would vanish
+throughout the $d-1$ middle positions. A nonzero mask with a term
+below power $Q$ cannot have that long a gap. Each of $E_d$ and
+$E_d(\cdot+Q)$ has a one inside each of these middle intervals,
+at a position congruent to $d$ or $d+Q$, respectively. The same
+holds for $E_r$, which has a one every $Q$ steps at residue $r$.
+Here $r\ge6$ ensures the intervals contain the stated positions.
+
+At either starting phase $i$, a class can meet only its partner
+differing by the mask just found, if present. Take the two endpoints
+of the transposition at $i$. In the partner trajectory the middle
+bits are all zero, since the mask changes the final one to zero.
+The low bit still takes the two different values. The first appended
+bit therefore equals one for exactly one endpoint. For the other,
+the state becomes all zero and the next two forcing bits differ.
+Its first appended one thus occurs at the second or third step.
+These are precisely the two intersections with later transpositions
+of the partner class. Each uses the endpoint whose low bit is zero
+at that later phase. No later transposition can meet two centers,
+since its partner class is determined and its other endpoint has
+low bit one.
+
+It follows that the distinct exchanges form isolated edges and
+three-edge paths. On a path let $C$ denote the middle exchange and
+$B$ the product of the two outer ones. Both are involutions and
+$CB$ is a four-cycle. If $H=0$, the halves repeat the same exchanges
+and each path sees the same involution twice. If $H=E_d$, the two
+halves exchange the classes, so the two block types give $CB$ and
+$BC$. In all other cases $H$ and $E_d$ are independent. Each class
+occurs once among the four choices of $(h,\tau)$. When the partner
+classes have different $h$, a block acts by $C$ or $B$ according to
+$h$. When they have the same $h$, one block type acts by $CB$ or
+$BC$ and the other by the identity.
+
+In eight aligned blocks each $h$ occurs 0, 4 or 8 times. This settles
+isolated edges and the four-cycle case. In the remaining case,
+if the lowest bit of $q$ is absent from $h(q)$, consecutive equal
+involutions cancel. Otherwise each pair acts by $CB$ or its inverse.
+Over four pairs the choices are constant or equally divided, because
+they depend affinely on the other two bits. Their product is the
+identity in either case.
+
+Finally $8R$ divides $N/4$ for $n\ge10$. The external forcing flips
+for the first address occur at the first two positions of two such
+groups, giving the same involution $V$ twice. For the other address
+they occur at the last two positions of two groups, giving the output
+involution described for order six twice. Thus both complete laps
+close. This proves the theorem.
+
+For example, `./construct -n8 -f32 | ./realize -n8` generates the 128
+words and checks $\operatorname{SRG}(256,128,0,128)$. Replacing 32
+by 31 selects the second cut. The same rule generates a word directly
+from any seed using just the window recurrence of Section 5.
+
+# 13  Exact closure without visiting every position
+
+A fixed list of $k$ changes to the Pascal table determines a coloring
+on $2^n$ vertices. It is natural to ask for a decision algorithm measured
+in $n$ and $k$, since the large table itself need never be stored.
+
+**Theorem.** For arbitrary distinct changes, both bidirectional and
+undirected coverage can be decided in time and space polynomial in $n$
+and $k$. One can recover the entire moving part of the one-lap
+permutation, and even list all uncovered unordered crossing pairs, in
+the same complexity class. This concerns the compact input and output.
+Printing a full word would already cost $2^n$ bits.
+
+Use the block notation of the switch proof. No alignment, separation
+or commutation condition is imposed. Write $N=2^n$, $d=n-1$,
+$Q=2^{\lfloor\log_2 d\rfloor}$ and $R=4Q$. Assume $n\ge3$.
+
+## An affine contribution and a short list of exchanges
+
+Let $A$ be the homogeneous Pascal step and $e_0$ the lowest unit vector.
+In one block keep a moving coordinate $z$ with current state
+
+$$
+v_i=A^i(z\oplus o_i),\qquad o_0=0.
+$$
+
+At phase $i$ swap the two coordinate values
+$A^{-i}(2t)\oplus o_i$ and $A^{-i}(2t+1)\oplus o_i$ for each changed
+address $t$. Then update
+
+$$
+o_{i+1}=o_i\oplus b_i A^{-i} e_0,
+$$
+
+where $b_i$ is the actual external forcing bit, including any external
+change at this position. This works since $Ae_0$ is the highest unit
+vector. The swaps change the feedback value on exactly the desired
+inputs. An inverse dictionary accumulates them by just exchanging
+two entries, deleting any fixed entries. An inverse step is a bit
+shift with the lost bit recovered by the parity of the mask.
+
+Since $A^R=I$, the block acts on its input by a permutation moving at
+most $2kR$ labels, followed by XOR with $o_R$. There are only two
+regular block types, according to the higher contribution $h$ to the
+Pascal color. Both have final offset zero by the affine block proof.
+Only blocks containing an external change are exceptional. There are
+at most $2k$ such blocks because $2t,2t+1$ lie together, and the same
+is true of the corresponding pair half a lap later.
+
+## Exact products over exponentially many blocks
+
+Represent an action by $(p,s)$ for $x\mapsto p(x)\oplus s$, storing
+only the nonfixed part of $p$. Following it by $(q,t)$ gives offset
+$s\oplus t$ and a permutation with support contained in
+
+$$
+\operatorname{supp}(p)\ \cup\
+\big(\operatorname{supp}(q)\oplus s\big).
+$$
+
+It suffices to evaluate the product on that union. Every run of
+regular blocks acts only on the union of the supports of the two regular
+types. Splitting any interval at its exceptional blocks thus bounds
+the permutation support of **every interval** by $O(R k(k+1))$,
+even when some intermediate offsets are nonzero.
+
+For each power-of-two length in blocks, cache the two regular products
+over aligned intervals. In the first half of a parent interval the
+higher contribution is unchanged, and in the second it is toggled by
+the Pascal coefficient of the newly exposed position bit. This gives
+both products from the preceding level. Cache separately each aligned
+interval that contains an exceptional block. There are at most $2k$ per
+level. At the top, the offset is zero because every extra forcing pulse
+has an identical copy $N/2$ later and $A^{N/2}=I$. The stored permutation
+is precisely the return map. Its nonfixed keys give all the moving seeds.
+
+There are $O(n)$ levels. All keys use $O(n)$ bits and each dictionary
+has polynomial size, so even scanning dictionaries linearly would give
+polynomial bit complexity. The implementation uses Python integers and
+dictionaries. A prefix jump to a chosen phase uses at most one cached
+interval of each size followed by less than one block of direct steps.
+
+## Recovering every lost undirected pair
+
+Let $B$ be the moving seeds. Only arrows owned by these seeds can be
+lost. The number of phases is exponential, so listing their arrows
+directly would defeat the preceding reduction.
+
+Propagate the set $B$ down the cached decomposition, starting from the
+whole interval. At each split give the left child the input set and the
+right child its image under the left product. At the same level merge
+nodes of identical regular type by taking the union of their inputs.
+Keep exceptional nodes separate. These unions are exact since equal
+types perform identical deterministic operations at every relative
+position.
+
+The input sets remain polynomial in size. Between any two consecutive
+exceptional blocks, each start state either stays outside the common
+regular support and never changes, or remains inside that support.
+Thus in this whole run there are at most $|B|+4Rk$ distinct block-start
+states from the moving seeds. There are at most $2k+1$ runs plus the
+exceptional blocks. At the leaves, simulate each input through one block
+to collect the set $Y$ of all labels ever proposed by a moving seed.
+This set is still polynomial in size.
+
+If a crossing pair is uncovered then **both** its endpoints belong to
+$Y$, because each must be proposed by a moving seed in the reverse
+direction. Jump to every position in $Y$, determine the actual proposals
+of $B$ there, and retain mutually reversed pairs. There are no false
+positives since the prefix jumps use the actual positions. This completes
+the algorithm.
+
+## Reproduction
+
+```sh
+python3 sparse.py -n 13 -u -m 10 1210
+python3 sparse.py -n 10 -u -m 3 131 207
+python3 sparse.py -n 1024 --central
+```
+
+The first example returns a single 3-cycle and zero lost pairs. The
+second misses 296 pairs. The last checks one specific switch at order
+1,024. The formal word length there is $2^{1024}$ bits.
+
+For every order from 8 through 512, and also order 1,024, the single
+central address $2^{n-3}$ passed the exact test. This provides a
+numerical check on the general theorem of Section 12.
+
+The tests compare the full permutation, the entire set of proposed
+targets of moving seeds, intermediate states and uncovered pairs with
+direct simulation over all small tables through order five and sampled
+larger tables. The order-13 example also has a separate C reconstruction
+that never uses the compressed representation.
+
+# 14  How many Pascal words can be omitted?
+
+Let $d=n-1$, $N=2^n$ and $M=2^d$. The Pascal cut has exactly $M$ legal
+words. Let $a_d$ be the largest number that can be omitted while still
+covering every unordered crossing pair. Equivalently, it is the independence
+number of the seed graph with looped vertices excluded.
+
+**Theorem.** As $d$ tends to infinity through all integers,
+
+$$
+\log_2 a_d=d-\Theta(d/\log d).
+$$
+
+Thus the minimum cover has size $M-a_d=(1-o(1))M$. Although almost every
+word is needed, the number one can omit exceeds $M^{1-\epsilon}$ for
+every fixed $\epsilon>0$ and all sufficiently large $d$. The elementary
+edge count only forces $M/2$ words. The improvement comes from correlations
+between windows at many different positions.
+
+## Reducing to short blocks
+
+Put $m=\lfloor\log_2 d\rfloor+1$, $P=2^m$, $B=P/2$, so $B\le d<P$.
+Assume $d>m$. Write $f_j=\binom d j\bmod 2$ and let $c$ be the Pascal
+color. Every legal word has form $w=w^*+z$ with binary addition,
+where $w^*$ is the particular solution and $z$ ranges over the
+$d$-dimensional kernel of $(1+T)^d$ from the affine-cut proof.
+Every such $z$ is $P$-periodic since $(1+T)^P=1+T^P$. Also any $d$
+consecutive bits determine it by the recurrence in both directions.
+
+The particular solution takes **at most four different patterns** on
+aligned blocks of length $P$. Indeed with $i=qP+r$, $0\le r<P$, put
+$p=q\bmod 2$ and $\beta=\sum_{j=m}^d f_j i_j$, where $i_j$ is bit $j$
+of $i$. In
+
+$$
+w^*(i)=e_d(i)+\sum_{j:f_j=1}e_{d+2^j}(i),
+\qquad e_k(i)=\binom i k\bmod 2,
+$$
+
+the terms with $j<m$ have index less than $2P$ and so depend only on
+$r,p$. Those with $j\ge m$ sum to $e_d(r)\beta$ by the binary digit rule
+for $e_k$. Thus $r,p,\beta$ suffice. This compression is the key to
+both bounds.
+
+An omitted family is valid exactly when there are no two arrows $i\to j$
+and $j\to i$ among its words, even in one word. Indeed every crossing
+arrow has a unique owner and the two orientations are the only ways to
+cover the unordered pair.
+
+## Upper bound
+
+Put $u=\lceil\log_2 m\rceil$, $H=2^u$ and assume $m+u<d$.
+Restrict attention to input labels with $q\bmod H\ne H-1$.
+Group them by $(r,q\bmod H,c(i))$. All $2P(H-1)$ types occur since
+the top coefficient $f_d=1$ and the top bit is still free.
+The color together with $r$ fixes $\beta$. On passing to the next
+$P$-block we can calculate the change in $\beta$ since incrementing $q$
+cannot carry beyond its known low $u$ bits. Therefore, for a given word,
+the **entire output label** depends only on the source type. The window
+has length $d+1\le P$ and meets at most two blocks.
+
+Keep the arrows between types for which the targets also satisfy the
+restriction. This directed graph is bipartite by color and has no opposite
+arrows. In fact, if types $A,C$ sent arrows to each other, let $j$ be the
+actual output from $A$ in the first word and $i$ the actual output from
+$C$ in the second. Then $i$ has type $A$, $j$ has type $C$, and the
+words supply $i\to j$ and $j\to i$. Hence there are at most
+$P^2(H-1)^2$ distinct directed type pairs.
+
+For each residue $r$ let $s_r$ count the different cyclic blocks
+$z[r,\ldots,r+m+u-1]$ among the omitted words. For each of the
+$2(H-1)$ source types at $r$, the low $m+u$ output bits take exactly
+$s_r$ values, since a fixed pattern is added. At most $P$ of them fail
+the target restriction. The remaining values give different types, so
+
+$$
+2(H-1)\sum_{r=0}^{P-1}(s_r-P)\le P^2(H-1)^2,\qquad
+\frac1P\sum_r s_r\le\frac{P(H+1)}2.
+$$
+
+Let $k=\lfloor d/(m+u)\rfloor$. Split any $d$ consecutive bits into
+$k$ full blocks of length $m+u$ and a remainder. Count possible
+concatenations by multiplying the block counts and allowing every
+remainder. Taking base-two logs, averaging over the $P$ starting
+positions and using concavity of the logarithm gives
+
+$$
+\log_2 a_d\le d-k\log_2\frac{2H}{H+1}
+=d-(1-o(1))\frac{d}{\log_2 d}.
+$$
+
+This bound applies whenever $a_d>0$.
+
+## Lower bound by nested sets of residues
+
+We construct a large family whose arrows progress to successively
+smaller sets of residues. Once they reach the smallest set, we fix
+enough bits to prohibit reciprocal arrows there. All estimates below
+are for sufficiently large $m$.
+
+Set $L=\lceil\log_2 m\rceil$, $K=3L$, $Q=2^K$ and $b=2^{L-4}$.
+Thus $m/16\le b<m/8$ and $Q$ is of order $m^3$. All block sizes are
+powers of two and $b$ divides $Q$ which divides $B$. For $1\le j\le K$
+let $C_j$ consist of residues $t$ modulo $P$ whose bits at positions
+$K,\ldots,m-1$ contain a run of $h_j=L+j$ consecutive zeros. Write
+$C_0$ for all residues. These sets are nested unions of aligned
+$Q$-blocks and
+
+$$
+|C_j|\le Pm2^{-h_j}\le P2^{-j}.
+$$
+
+Write $\ell(r)=\max\{j:r\in C_j\}$. Our rule for every arrow is
+
+$$
+r\longrightarrow t\quad\Longrightarrow\quad
+t\in C_{\min(\ell(r)+1,K)}
+$$
+
+where $r,t$ are its source and target residues. Any reciprocal pair
+must then stay entirely in $C_K$.
+
+The kernel contains all $B$-periodic binary strings since
+$(1+T)^B=1+T^B$ and $B\le d$. Choose any linear complement of this
+subspace. Thus each $z$ is uniquely $X+Y$, with $X$ arbitrary on $B$
+positions and repeated, and $Y$ in a space of dimension $d-B$ and
+period dividing $P$.
+
+Partition the period of length $P$ into aligned blocks of length $b$.
+For each such block $D$ prescribe the largest level
+$j(D)=\min(\ell(r)+1,K)$ demanded by any $r$ for which $D$ is wholly
+inside the cyclic interval $[r+K,r+m-1]$. Use level 1 by default.
+Every such interval contains a full block since $m-K\ge2b$. For $j\ge2$
+all blocks with level at least $j$ lie in the union of the $Q$-blocks of
+$C_{j-1}$ extended to the right by $m$. Therefore
+
+$$
+b\,|\{D:j(D)\ge j\}|\le (1+m/Q)|C_{j-1}|,
+\qquad \sum_D j(D)=O(P/b).
+$$
+
+To enforce the rule it suffices to make the actual word contain a
+zero run of length $h_{j(D)}$ inside every occurrence of $D$.
+The bits of that run appear in the required positions of the output
+residue for any demanding source.
+
+Each block of $X$ is used in two blocks $D$ a distance $B$ apart, and
+each of these sees at most four possible particular patterns.
+Divide the block of $X$ into eight equal slots. Assign one slot to each
+combination of a copy and a particular pattern, padding unused patterns
+arbitrarily. For any fixed $Y$, a uniformly random slot XORed with the
+fixed contribution from $Y$ and the pattern is uniform. The slots
+can be constrained independently.
+
+A slot of length $b/8$ has probability at least $c b2^{-h_j}$ of
+containing a run of $h_j$ zeros, for an absolute $c>0$. Indeed the
+expected count $\lambda$ of substrings consisting of a one followed
+by $h_j$ zeros is $(b/8-h_j)2^{-h_j-1}$. Overlapping occurrences are
+incompatible and disjoint occurrences independent, so the probability
+is at least $\lambda-\lambda^2/2$. Here $h_j=O(\log m)=o(b)$ and
+$\lambda<1$. The loss in log count per slot is thus at most $j+O(1)$.
+Across all blocks the loss is $O(P/b)=O(P/m)$.
+
+## Fixing the terminal set simultaneously
+
+Before counting the slots above, mark every block of $X$ used by a
+cyclic interval $[r,r+m-1]$ for $r\in C_K$, reducing the interval
+modulo $B$. The number of marked bit positions is at most
+$(1+(m+2b)/Q)|C_K|=O(P/m^3)$, by the aligned $Q$-block description.
+Impose that $Y$ be zero on both copies of all marked blocks. These
+homogeneous constraints cost at most twice that many dimensions.
+All remaining $Y$ choices can now use a **common** assignment on
+the marked blocks of $X$.
+
+On those marked blocks force the first $h_K$ positions of each of the
+eight slots to give zeros in its assigned pattern. Leave the other
+marked bits temporarily independent and fair. Every length-$m$ interval
+in these blocks has at most $O(\log m)$ fixed bits, because it meets
+a bounded number of blocks and each has only $8h_K$ fixed bits.
+
+For each unordered residue pair $r,t\in C_K$, including $r=t$, forbid
+both $r\to t$ and $t\to r$ occurring together for any of the possible
+particular patterns. Each target residue fixes a prescribed length-$m$
+block of $X$ up to at most 16 choices, since the low output window
+meets at most two aligned $P$-blocks. Taking a union over all
+$16^2$ choices for both directions only costs a constant factor. The two intervals of $X$ start
+at $r,t$ modulo $B$. If they are disjoint, the bad event has probability
+at most $P^{-2+o(1)}$. If they meet, using just the first interval
+gives at most $P^{-1+o(1)}$.
+
+Join events if any of their intervals intersect modulo $B$. For each
+event at most $O(mP)$ neighbors have disjoint internal intervals and
+at most $O(m^2)$ neighbors have overlapping internal intervals. Indeed
+one starting residue must be within $m$ of one of two given starts
+modulo $B$, and for overlapping intervals the second start is also
+within $m$ of the first. Each residue modulo $B$ has only two lifts.
+The total neighboring probability is $o(1)$. The asymmetric local
+lemma with weights twice the event probabilities now avoids every
+bad event. Explicitly, the product of one minus the neighboring weights
+is at least one minus their sum, hence at least $1/2$. Nonneighbors
+use disjoint independent variables, giving the usual conditional
+probability induction. Zero-probability events can be dropped.
+
+Fix one successful assignment of all marked blocks. No reciprocal
+arrows are possible inside $C_K$, and the strict increase of level
+outside it excludes the rest. The unmarked slots still admit the
+count above independently for each remaining $Y$. By uniqueness of
+$X+Y$ we obtain
+
+$$
+\log_2 a_d\ge (d-B)-O(P/m^3)+B-O(P/m^3)-O(P/m)
+=d-O(d/\log d).
+$$
+
+The small-order thresholds implicit in this proof are large. The
+asymptotic statement gives the order of the logarithmic deficit and
+does not estimate the optimum accurately at the orders of the
+computational checks.
+
+## Exact minimum sizes at small orders
+
+The standalone program `pascal.c` uses the complement of the seed graph
+after removing every looped vertex. An eligible seed is one of its
+remaining vertices. A clique is precisely a simultaneous omission set.
+The example emitted by the program lists omitted seeds as decimal
+integers encoding the first $d$ bits of each omitted word. The last
+column counts distinct groups of minimum size.
+
+| Order $n$ | Eligible | Maximum omitted | Minimum words | Groups |
+|---:|---:|---:|---:|---:|
+| 2 | 0 | 0 | 2 | 1 |
+| 3 | 1 | 1 | 3 | 1 |
+| 4 | 3 | 2 | 6 | 1 |
+| 5 | 4 | 2 | 14 | 2 |
+| 6 | 5 | 2 | 30 | 2 |
+| 7 | 18 | 4 | 60 | 1 |
+| 8 | 34 | 4 | 124 | 1 |
+| 9 | 80 | 6 | 250 | 3 |
+| 10 | 112 | 6 | 506 | 4 |
+| 11 | 235 | 8 | 1,016 | 14 |
+| 12 | 511 | 11 | 2,037 | 2 |
+| 13 | 961 | 20 | 4,076 | 3 |
+| 14 | 1,645 | 41 | 8,151 | 3 |
+| 15 | 3,421 | 42 | 16,342 | 1 |
+
+The solver recovers an arrow owner from the zero-seed trajectory
+and a $P$ by $M$ inverse table of homogeneous states. Indeed the
+difference between a seed's word and the zero-seed word is the
+homogeneous sequence with the given seed, hence $P$-periodic.
+At every phase the low $d$ bits give a permutation of all seeds.
+To enumerate cliques, greedily color the candidate vertices and
+process them in reverse color order. A prefix with $k$ colors
+contributes at most $k$ further vertices to a clique. Prune only
+when this bound falls strictly short of the best size already found.
+Every maximum clique is counted once by branching on its last member
+in that order and recursing on its earlier neighbors.
+
+```sh
+cc -std=c17 -O3 -march=native pascal.c -o pascal
+./pascal
+./pascal -n 14
+./pascal -n 15
+```
+
+## Transferring the minimum-cover estimate to nonlinear cuts
+
+Write $a_d$ for the maximum omissions from the Pascal cut, $d=n-1$,
+$M=2^d$, and $R$ for the block length in the switch construction.
+There are at least $2^{\Omega(a_d/(d^3\log d))}$ numbered **nonlinear** cuts
+whose maximum omissions all lie in $a_d(1\pm O(1/d))$. Thus even the
+number of removable layers, which is already $o(M)$, can stay almost
+unchanged while the coloring becomes nonlinear.
+
+**Proof.** Set $E=\lfloor a_d/d^2\rfloor$. The asymptotic estimate
+above implies $E$ grows faster than any power of $d$. Among the
+$M/2$ middle addresses partition the line into intervals of length
+$E$ with a possible shorter last interval. The freely switchable
+aligned set from Section 12 has $\Omega(M/(d\log d))$ addresses.
+In the short-period case require $a+3$ initial zeros instead of $a+1$
+so that all addresses are multiples of $2R$. This costs a constant
+factor and still gives identity on each unmodified group of length
+$4R$. Some interval contains at least $\Omega(E/(d\log d))$ of
+the aligned addresses by averaging. Take any nonempty even subset $J$
+of those addresses. This gives the claimed number of distinct nonlinear
+cuts. They support all crossing arrows by the switch construction.
+
+Let $S$ contain all source positions in the consecutive groups of
+length $4R$ from the first modified group through the last one in the
+first half, and include the corresponding interval in the second half.
+Then $|S|=O(E+R)=O(E)$, since the affected groups start at $2t$ and
+$2t+M$ with $t\in J$. Outside $S$ the state at a group start is
+the original seed $s$, since the involution $V$ acts an even number
+of times in each interval. Inside $S$ the group starts in either
+$s$ or $V(s)$.
+
+For all source positions together the switched proposals
+$s\mapsto W_i(s)$ use at most $256R$ different functions. Indeed each
+is specified by the group start choice, the four high-bit forcing
+values, whether this group receives the forcing flip, and its position
+among $4R$ steps. The table is fixed throughout. Every such function
+is injective since each step permutes the states and the proposal
+retains the input state as its low bits. The same bound holds for the
+original Pascal cut. Remove from consideration all seeds that ever
+propose a label in $S$ under either coloring. This removes $O(RE)$
+seeds.
+
+Also exclude the endpoints of every feedback transposition
+$\mathcal E_{i,h}(t)$ for $t\in J$, at most $4R|J|$ further seeds.
+For any remaining seed all proposals outside $S$ coincide under the
+two colorings. In those groups it starts as $s$ and the transpositions
+leave it untouched in the coordinates following the Pascal solution.
+No remaining proposal points into $S$, so a reciprocal pair among the
+remaining seeds can occur only outside $S$. The two seed graphs
+therefore agree on the remaining induced subgraph, including its loops.
+
+Deleting $k$ vertices changes the maximum independent set size by at
+most $k$ even with loops. Thus the two omission numbers differ by
+$O(RE)=O(a_d/d)$, as claimed.
+
+# 15  Necessary conditions for complete bipartite targets
+
+Let $n\ge2$. Fix a nonconstant coloring $c$ of the $N=2^n$ positions, put $M=N/2$
+and let $A_i$ be the set of windows possible at $i$ among all cyclic
+words that stay across the cut. In particular every $x\in A_i$ has
+$c_x=1-c_i$. All indices of $c$ are cyclic modulo $N$. A low pair is
+$P_t=\{2t,2t+1\}$ and a high pair is $Q_t=\{t,t+M\}$. A mixed pair
+has opposite colors at its two vertices. We assume undirected coverage
+of the complete bipartite target, so for every crossing pair at least
+one of $x\in A_i$ and $i\in A_x$ holds.
+
+## Low-bit permutivity forces high-bit permutivity
+
+**Theorem.** For $n\ge2$, if every low pair is mixed, then every high
+pair is mixed too.
+
+Given the low $n-1$ bits of a window at phase $i$, the previous window
+must belong to the corresponding low pair. Its required color determines
+it uniquely. Iterating backwards all the way around the cyclic word
+shows that $A_i$ cannot contain both members of any high pair.
+
+Suppose $Q_t$ is monochromatic. We can take $t$ even, because flipping
+the low bit flips both colors. Write $c_t=c_{t+M}=d$. Then
+$c_{t+1}=c_{t+1+M}=1-d$. Choose $j\in P_{t+1}$ of color $1-d$.
+Neither $t$ nor $t+M$ can point to $j$. For either arrow the successor
+would have to belong to $Q_{t+1}$ and have color $d$, which is
+impossible. Thus $A_j$ must contain both $t$ and $t+M$, a contradiction.
+
+## When only the high pairs are known to be mixed
+
+**Theorem.** Suppose $c_{i+M}=1-c_i$ everywhere but at least one low
+pair is monochromatic. Call $t$ a defect root if $P_t$ is monochromatic,
+and write $b_t=c_{2t}=c_{2t+1}$ in that case. Define the binary
+difference $s_i=c_i\oplus c_{i-1}$. After possibly exchanging colors,
+all the following conditions are necessary.
+
+1. For every root $t$, $c_{2t-1}=1-b_t$ and $b_t=s_t$.
+2. Every pair $P_t$, defective or otherwise, contains some label with
+   color $s_t$. Every defect root is a transition of the sequence
+   $r_i=c_i\oplus c_{i+M/2}$, so $r_t\ne r_{t-1}$.
+3. For $n\ge3$ no two roots are consecutive. At a root $t$ the
+   block $(c_{4t-1},c_{4t},c_{4t+1},c_{4t+2},c_{4t+3})$
+   is either $00110$ or $11001$. Neither $2t$ nor $2t+1$ is a root.
+
+4. For $n\ge3$ every root is even, and roots have cyclic spacing at
+   least four. Thus every monochromatic low pair begins at a multiple
+   of four. If $n\ge4$, at most $N/8$ of the $N/2$ low pairs are
+   monochromatic.
+
+**Proof.** Once the high $n-1$ bits of a window are given,
+its successor must be in the corresponding high pair and the required
+color determines it uniquely. Iterating forwards around the cycle
+shows that $A_i$ cannot contain both members of any low pair. If $P_t$
+is monochromatic with color $d$, then $A_{2t}\cup A_{2t+1}$ contains
+**every** label of color $1-d$, since each such label can point to at
+most one of $2t,2t+1$. If $c_{2t-1}=d$, then neither $2t$ nor $2t+1$
+can point to the label in $Q_t$ of color $1-d$. The required preceding
+label would have to belong to $P_t$ and have color $1-d$. This proves
+$c_{2t-1}=1-d$.
+
+For any root $y$ and any $i$ of color $1-c_y$, the relation
+$c_{i-1}=b_y$ rules out $i\to y$ and forces $i\in A_y$. There are
+roots with both values of $b_y$, because adding $M/2$ to a root flips
+$b_y$. Adding $M$ to a root preserves both $b_y$ and $s_y$ and flips
+$c_y$.
+
+Suppose roots with $b_y=0$ and $b_y=1$ could have the same difference
+$s_y=e$. Choose representatives $y,z$ respectively modulo $M$ with
+$c_y=1-e$ and $c_z=e$. Then $c_{y-1}=1=b_z$ and $c_{z-1}=0=b_y$.
+Neither orientation of $\{y,z\}$ would be possible. It follows that
+there is one value of $s_y$ for each value of $b_y$, and these two
+values differ. Exchanging colors preserves $s_y$ and flips $b_y$, so
+normalize to $s_y=b_y$. This proves the first assertion and the
+first part of the second. The transition of $r$ follows from
+$s_{t+M/2}=1-s_t$ at every root.
+
+To prove the third assertion, fix a root $t$ and a color $d$. Take a label
+of color $d$ from each of $P_{2t}$ and $P_{2t+1}$ if both choices are
+possible. The two chosen labels must have **different** preceding
+colors. Indeed if those preceding colors were both $b$, choose a
+root $y$ with $c_y=1-d$ and $b_y=b$. Both chosen labels would be
+forced into $A_y$. At phase $y+1$ their successors would have to be
+in $Q_{2t}$ and $Q_{2t+1}$, respectively. Their required colors agree
+and $c_{2t}=c_{2t+1}$. Therefore those successors belong to the
+same low pair. They are distinct, contradicting the restriction on
+$A_{y+1}$.
+
+If either child pair is monochromatic, its two preceding colors
+are different by the first assertion, so the other pair cannot use
+its color at all. Both children are then roots and their colors are
+$s_{2t}=1$ and $s_{2t+1}=0$. This gives $1100$ with predecessor zero.
+Otherwise write the two mixed pairs as $(a,1-a)$ and $(b,1-b)$.
+If $a=b$, their second labels would have both the same color and
+the same predecessor color. Hence $b=1-a$. The labels of color $a$
+then have preceding colors $c_{4t-1}$ and $1-a$, forcing
+$c_{4t-1}=a$. This gives the two remaining cases, as claimed.
+
+It remains to exclude the possibility of consecutive roots when
+$n\ge3$. At least one root $t$ has two mixed children $P_{2t}$ and
+$P_{2t+1}$. Otherwise the root set would be closed under $t\mapsto2t$
+and $t\mapsto 2t+1$, hence would include every residue by repeated
+doubling and appending bits. But then $c_{2t-1}=1-c_{2t}$ for each
+$t$ and every low pair is monochromatic. The colors would have period
+four, contradicting $c_{i+M}=1-c_i$.
+
+Fix such a root $t$, and write $a=c_{4t}$. The labels of $P_{2t}$
+are both preceded by color $a$, and those of $P_{2t+1}$ are both
+preceded by $1-a$. For any root $y$ put $q=b_y\oplus a$.
+At phase $y$ the label of color $1-c_y$ from the mixed pair
+$P_{2t+q}$ is forced, since its predecessor color is $b_y$.
+Consequently phase $y+1$ must contain a label of $Q_{2t+q}$.
+
+Now suppose $y+1$ is a root too. Of the low pairs $P_t$ and
+$P_{t+M/2}$, exactly one has the required color $1-c_{y+1}$. In
+this pair, the first label has predecessor color $c_{y+1}$ and
+the second has predecessor color $1-c_{y+1}$. Thus the mandatory
+choice at phase $y+1$ has low bit
+$b_{y+1}\oplus c_{y+1}=c_y$. Since $A_{y+1}$ can use only one
+label from this pair, we must have $q=c_y$. But replacing $y$ by
+$y+M$ keeps $q$ and flips $c_y$, a contradiction. This excludes
+consecutive roots and therefore rules out the $1100$ case above.
+
+For the fourth assertion, a root cannot belong to a monochromatic
+low pair by the third assertion. If a root $y$ were odd, then
+$s_y=1$. The root $y+M/2$ would also be odd and hence have difference
+one, contradicting $s_{y+M/2}=1-s_y$. Therefore all roots are even
+and $c_{y+1}=1-c_y$ at every root.
+
+Suppose two roots are at distance two. We can choose such a pair
+$y,y+2$ with $c_y=1$ and **either** prescribed value of $b_y$,
+using the translates by multiples of $M/2$. For both choices
+$c_{y+1}=0$. Fix any root $t$. At phase $y+2$ the mandatory low
+bit from the appropriate pair $P_t$ or $P_{t+M/2}$ is
+$c_{y+1}=0$, by the same calculation as before.
+
+Let $v$ be the element of $P_{2t+1}$ of color one. There is a
+label $x\in P_v$ of color zero. Indeed, if $v$ is a root, it is
+even and hence equals $4t+2$ modulo $N$. The five-color block above
+gives $s_v=0$, so $b_v=0$. Otherwise $P_v$ is mixed.
+Now choose $y$ with $b_y=c_{x-1}$. This forces $x\in A_y$ and
+therefore $v\in A_{y+1}$, since that phase requires color one.
+It follows that $A_{y+2}$ must use $Q_{2t+1}$, contradicting the
+mandatory low bit zero. This proves the spacing claim.
+
+These are restrictions on undirected coverage alone. They require no
+prior assumption that both orientations occur. They do not prove
+that a coloring with only high-bit permutivity is impossible.
+
+## A restriction on sparse isolated sides
+
+Assume one nonempty side $S$ of a realizable complete bipartite graph
+contains no cyclically consecutive labels. Let $M=N/2$. Regard a label
+$x$ as the edge $x\bmod M\to\lfloor x/2\rfloor$ of the binary shift
+graph on $M$ states. Let $A$ and $B$ be the sets of sources and destinations
+of the labels in $S$. No two labels in $S$ have the same destination,
+so $|B|=|S|$.
+
+**Proposition.** The states omitted by $B$ form an independent set in
+the shift graph, including a prohibition on loops. In particular
+$|S|>N/4$.
+
+**Proof.** Write $T$ for the opposite side. Any arrow starting at a
+position in $S$ must point to a label in
+$D=\{y\in T:y\bmod M\in B,\ \lfloor y/2\rfloor\in A\}$, since its
+two neighboring phases belong to $T$ and must read labels in $S$.
+Consequently every position $y\in T\setminus D$ must support the
+arrows $y\to x$ for **every** $x\in S$.
+
+First suppose $A=B$. Since each state in $B$ has exactly one incoming
+label from $S$, the equality of source and destination sets makes
+the $S$-edges a permutation of $B$. If $B$ is proper, take a label
+$y$ with source outside $B$. Then $y\in T\setminus D$. At phase $y$
+all $S$-labels occur across the legal words. This remains true up to
+the next phase in $S$, since consecutive phases in $T$ follow the
+permutation. At that next phase in $S$, the other outgoing edge at
+each state of $B$ must occur. Its destination is also in $B$, since
+the following phase is in $T$. Thus $B$ is closed under both possible
+successors of each state, which forces $B$ to be the entire shift
+graph by shifting in any prescribed state in $n-1$ steps. This
+contradicts properness.
+
+Now suppose $A\ne B$. As $|A|\le |B|$, some label in $S$ ends outside
+$A$. If $y,y+1\in T$, then $y$ cannot point to that label, so $y\in D$.
+For any $u\notin B$, the labels $2u,2u+1$ belong to $T$, giving
+$2u\in D$ and hence $u\in A$. This proves $A\cup B$ is the whole
+state space. If $B$ is already the whole state set the assertion
+is immediate. Otherwise $A\setminus B$ is nonempty,
+so a label of $S$ starts outside $B$. The same argument in reverse
+shows $y+1\in D$ whenever $y,y+1\in T$. Therefore both labels $2u$
+and $2u+1$ have sources in $B$ for every $u\notin B$. This is precisely
+the independence assertion.
+
+The shift graph has indegree and outdegree two. All incoming edges
+of the omitted states come from $B$, so there are at most $M/2$
+omitted states. Equality would require every outgoing edge from $B$
+to go to the omitted set, contradicted by the loop at state zero.
+Hence $|S|=|B|>M/2$. 
+
+One can sharpen the support description. In the case $|S|<M$ we
+proved that $A\cup B$ is the whole state set and $T\setminus D$
+contains only positions isolated within $T$. Since $B$ is proper, we
+have $|A|<M$ and $B\setminus A\ne\varnothing$. Each state in
+$B\setminus A$ has exactly one incoming label in $T$, necessarily
+in $T\setminus D$. Thus at least one such full-support position $y$
+exists. For each $a\in A$, select an $S$-label of source $a$ and
+realize it at $y$. Its predecessor is a label in $D$ ending at $a$,
+because $y-1\in S$. Each state of $A\cap B$ therefore has its
+unique incoming $T$-label in $D$. Each state of $A\setminus B$ has
+both incoming labels in $D$ by the consecutive-pair argument above.
+Hence **the forced full-support positions outside $D$ are exactly
+the unique incoming $T$-labels of states in $B\setminus A$**.
+
+**A numerical strengthening.** Take $d=n-1$ and let $L$ be the
+smallest odd integer at least $d$. For every cyclic binary word of
+length $L$, its consecutive $d$-bit windows follow the shift graph.
+At most $(L-1)/2$ of these windows lie outside $B$ by independence.
+Averaging over the uniform word makes every window uniform on the
+$M$ states. Thus
+
+$$
+ |S|\ \ge\ \frac{N}{4}\left(1+\frac{1}{L}\right).
+$$
+
+If desired, partition all $L$-bit words into their rotation orbits,
+of which there are $C_L$. The window starting at zero visits each state
+$2^{L-d}$ times across all words. Each orbit has odd size and can use
+at most half its size rounded down outside $B$. This gives the slightly
+stronger $|S|\ge M/2+C_L/(2\cdot2^{L-d})$. In particular, at
+$N=128$ we have $L=7$ and $C_L=2+(128-2)/7=20$, so a nonempty
+side with no consecutive labels needs at least 37 vertices.
+
+# 16  Reproduction and remaining questions
 
 From a clean source tree, run the following commands. The first check
 includes the full census of 300,540,195 balanced cuts on 32 vertices.
@@ -1571,25 +3080,94 @@ The following commands isolate three useful experiments.
 python3 xor.py --rows | ./realize -W | ./realize -n 8
 ```
 
-The first graph has 111 legal words yet only 65 of its 80 edges are
-covered by their combined union. The next command generates all 512 legal
-1,024-bit Pascal words and checks their union. The last reconstructs the
-256-vertex example. The exact support solver handles orders through 10.
-The direct generator accepts orders through 30, with output size a
-practical constraint. Its all-word mode prints $N^2/2$ bits before
-formatting. Use `-s` for one coefficient vector.
+These commands compute a 65-edge interior of an 80-edge target,
+verify the full 512-word Pascal cover on 1,024 vertices, and reconstruct
+the 256-vertex rook complement. The general support solver accepts
+orders through 10. The direct generator accepts orders through 30.
+Use `-s` for one coefficient vector or `-S` for one seed.
+
+## Nonlinear experiments
+
+```sh
+./exception --words > cover.hex
+./pascal -an13 -f10 -f1210
+./pairscan -j8 | diff -u results/undirected13.txt -
+python3 sparse.py -n13 -m -u 10 1210
+python3 -B tests/central.py
+```
+
+These generate the unique minimum cover, find its omission set,
+classify all order-13 double flips, check one pair without a full lap,
+and verify the finite part of the central-switch proof.
+
+## What the two catalogues count
+
+The earlier 16-bit experiment varied the numbering of the graph
+$\operatorname{SRG}(16,10,6,6)$. The order-13 experiment varies two
+coordinates in a coloring of a complete bipartite graph. Their counts
+have different denominators.
+
+**The 16-bit minimum.** The complement has parameters $(16,5,0,2)$.
+The neighbors of vertex 0 form an independent five-set. Each remaining
+vertex corresponds to a different pair from that set, since two
+neighbors of 0 have exactly one further common neighbor. Pair vertices
+sharing an element cannot be adjacent. Degree five forces each pair
+vertex to meet all three disjoint pairs. Thus choosing the neighbors
+of 0 and assigning the ten pairs indexes all $\binom{15}{5}10!$
+numberings without repetitions.
+
+The original exhaustive run found 180,623 realizable numberings among
+10,897,286,400. None admits six words. Exactly 280 admit seven, with
+446,594 minimum groups in total. For example, this command verifies
+one group by reconstructing its windows.
+
+```sh
+./realize 9478 2d72 f733 2deb 8159 22e4 07ae
+```
+
+The program `srg16` enumerates legal words as in Section 1. For a
+chosen uncovered edge it branches over its possible words and bars
+each earlier choice from later sibling branches. Packing edges whose
+candidate word sets are disjoint gives a lower bound for pruning.
+The archived groups are in `results/seven.txt`. Checking them verifies
+positive witnesses. Repeating the exclusions requires the full scan
+documented in the README. All seven-word groups share edges. A
+disjoint group of seven or more words is impossible since across all
+loopless words only one has 11 edges, all others have at least 12,
+and $11+6\cdot12>80$.
+
+**The 62 order-13 exceptions.** Here the minimum is computed separately
+for each pair of changed entries. The table counts cuts with that
+minimum, regardless of how many optimal groups they have.
+
+| Words | 4081 | 4082 | 4083 | 4084 | 4085 | 4086 | 4087 | 4088 | 4089 | 4090 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Cuts | 1 | 1 | 3 | 7 | 5 | 8 | 11 | 18 | 6 | 2 |
+
+The individual certificates in `results/minimum13.txt` list the two
+entries and one omission set per cut. The compressed method checks
+feasibility independently of the optimizer. The short 19-candidate
+argument in Section 10 applies specifically to entries 10 and 1,210.
 
 ## What remains open here
 
-1. **Nonlinear cuts.** For $N\ge8$, does undirected coverage of a balanced
-   complete bipartite graph force bidirectional coverage? A counterexample
-   in the endpoint-bipermutive class would have a nonidentity one-lap
-   permutation whose moving seeds form an independent set in the seed
-   graph. The 64-vertex nonlinear examples have identity permutation.
-2. **The relabeling bound.** Close the factor $(\log N)^{1/4}$ between
+1. **Separating the two kinds of coverage.** Are there undirected-only
+   cuts at arbitrarily large orders? Can the number of moving seeds
+   in such cuts be unbounded? Order 13 gives a positive example for
+   three moving seeds. Its minimality in order is unknown.
+2. **Classifying individual switches.** Section 12 settles the two
+   central entries separately. Which other addresses work? Is there
+   a simple criterion from the bits of $n$ and the address?
+3. **Beyond endpoint permutivity.** Must every realizable cut with
+   nonempty parts at $n\ge3$ change color when either endpoint bit
+   flips? Section 15 rules out several forms of failure.
+4. **Sharp constants.** Determine whether
+   $(d-\log_2 a_d)\log_2 d/d$ has a limit. The upper bound on
+   $a_d$ gives a lower limit of at least one.
+5. **The relabeling bound.** Close the factor $(\log N)^{1/4}$ between
    the two bounds. The lower bound controls local dependencies and the
    upper bound pays for every permutation.
-3. **Minimum layers.** Determine the minimum for the 256-vertex witness.
+6. **Minimum layers.** Determine the minimum for the 256-vertex witness.
    The interval $[113,187]$ concerns one explicit numbering. A lower
    bound stronger than counting edges would be useful even without an
    exact minimum.

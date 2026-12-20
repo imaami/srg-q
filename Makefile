@@ -1,15 +1,15 @@
 CC ?= cc
 CFLAGS ?= -O3 -march=native
 WARN = -Wall -Wextra -Wpedantic -Wshadow -Wconversion
-PROGRAMS = srg16 partitions groups realize census construct cuts
+PROGRAMS = srg16 partitions groups realize census construct cuts localcuts pascal exception pairscan
 
-.PHONY: all clean check check-full check-algebra
+.PHONY: all clean check check-full check-algebra check-pairs
 all: $(PROGRAMS)
 
-$(filter-out census cuts,$(PROGRAMS)): %: %.o cli.o
+$(filter-out census cuts localcuts pascal exception,$(PROGRAMS)): %: %.o cli.o
 	$(CC) $(LDFLAGS) -pthread -o $@ $^ $(LDLIBS)
 
-census cuts: %: %.o
+census cuts localcuts pascal exception: %: %.o
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 %.o: %.c cli.h
@@ -18,9 +18,13 @@ census cuts: %: %.o
 check: all check-algebra
 	python3 -B tests/check.py
 
-check-full: all check-algebra
+check-full: all check-algebra check-pairs
 	python3 -B tests/check.py --full
+	./partitions -n7 -u | diff -u tests/order7.expected -
+	./localcuts | diff -u tests/localcuts.expected -
+	(./pascal && ./pascal -n 14 && ./pascal -n 15) | diff -u tests/pascal.expected -
 	python3 -B tests/deletions.py
+	python3 -B tests/central.py
 	./cuts --full | diff -u tests/cuts.expected -
 
 clean:
@@ -35,3 +39,17 @@ check-algebra: all
 	python3 -B tests/constructions.py
 	python3 -B linear.py
 	python3 -B xor.py
+	python3 -B tests/nonlinear.py
+	python3 -B switches.py
+	python3 -B moving.py
+	./exception
+	python3 -B omit.py | diff -u tests/omit.expected -
+	(./pascal -an13 -f10 -f1210 && ./pascal -an6 -f8 && ./pascal -an6 -f7) | diff -u tests/nonlinear.expected -
+
+check-pairs: all
+	./pairscan | diff -u results/undirected13.txt -
+	python3 -B tests/check13.py
+
+.PHONY: pdf
+pdf:
+	bash docs/build.sh

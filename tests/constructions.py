@@ -30,6 +30,38 @@ def pascal(n):
         assert legal == set(words)
 
 
+def switched():
+    for n in range(2, 11):
+        size = 1 << n
+        mask = sum(1 << j for j in range(n) if j & (n-1) == j)
+        word = int(run('construct', '-n', n, '-S', 1)[0], 16)
+        assert word & (size//2-1) == 1
+        assert all(((i ^ j) & mask).bit_count() & 1
+                   for i, j in enumerate(windows(word, n)))
+        if n < 6 or n == 7:
+            continue
+        for address in (size//8, size//8-1):
+            args = ['-f', address, '-n', n]
+            words = [int(x, 16) for x in run('construct', *args)[0].split()]
+            assert len(words) == size//2
+            assert int(run('construct', *args, '-S3')[0], 16) == words[3]
+            colors = [((i & mask).bit_count() & 1) ^ ((i>>1) % (size//4) == address)
+                      for i in range(size)]
+            for seed, word in enumerate(words):
+                assert word & (size//2-1) == seed
+                assert all(colors[i] != colors[j] for i, j in enumerate(windows(word, n)))
+    args = ['-n13', '-f10', '-f1210']
+    assert run('construct', *args, '-S1264', status=1)[0] == ''
+    lines = run('construct', *args)[0].splitlines()
+    assert [int(line[-3:], 16) for line in lines] == [
+        s for s in range(4096) if s not in (1264, 1504, 1508)]
+    selected = [line for line in lines if int(line[-3:], 16) not in (228, 244, 480, 485, 501)]
+    assert selected == run('exception', '--words')[0].splitlines()
+    for args in [('-f4',), ('-f1', '-f1'), ('-S8',), ('-S0', '-s0'),
+                 ('-f1', '-i0', '-x2')]:
+        run('construct', *args, status=2)
+
+
 def extension(n):
     size = 1 << n
     rng = random.Random(n)
@@ -69,5 +101,6 @@ if __name__ == "__main__":
     for args in [("-i1",), ("-x3",), ("-s8",), ("-n3", "-i0", "-x4"),
                  ("-i0", "-x16"), ("-i0", "-x1", "-s2")]:
         run("construct", *args, status=2)
+    switched()
     rook()
-    print("Pascal groups, constructive witnesses and both 256-vertex labelings passed")
+    print("Pascal and switched groups, constructive witnesses and both 256-vertex labelings passed")

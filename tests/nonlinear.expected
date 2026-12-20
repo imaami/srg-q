@@ -1,0 +1,9 @@
+n=13 moving=3 eligible=19 omitted=8 minimum=4088 groups=1 example=1264,1504,1508,485,228,501,244,480
+1264,1504,1508,485,228,501,244,480
+n=6 moving=0 eligible=8 omitted=2 minimum=30 groups=3 example=25,0
+25,0
+23,17
+12,0
+n=6 moving=0 eligible=9 omitted=2 minimum=30 groups=2 example=31,13
+31,13
+23,6

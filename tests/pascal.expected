@@ -1,0 +1,14 @@
+n=2 eligible=0 omitted=0 minimum=2 groups=1 example=
+n=3 eligible=1 omitted=1 minimum=3 groups=1 example=3
+n=4 eligible=3 omitted=2 minimum=6 groups=1 example=4,3
+n=5 eligible=4 omitted=2 minimum=14 groups=2 example=14,15
+n=6 eligible=5 omitted=2 minimum=30 groups=2 example=27,31
+n=7 eligible=18 omitted=4 minimum=60 groups=1 example=56,45,7,18
+n=8 eligible=34 omitted=4 minimum=124 groups=1 example=76,124,104,70
+n=9 eligible=80 omitted=6 minimum=250 groups=3 example=223,147,146,145,199,211
+n=10 eligible=112 omitted=6 minimum=506 groups=4 example=14,62,12,443,46,44
+n=11 eligible=235 omitted=8 minimum=1016 groups=14 example=887,373,341,855,309,1021,823,831
+n=12 eligible=511 omitted=11 minimum=2037 groups=2 example=211,1659,1137,1651,1243,289,1617,803,1115,1235,1107
+n=13 eligible=961 omitted=20 minimum=4076 groups=3 example=3217,3089,3191,211,1271,1265,1169,1235,1681,1171,1683,241,1175,1041,209,1239,215,243,147,151
+n=14 eligible=1645 omitted=41 minimum=8151 groups=3 example=6038,8086,5942,8063,6023,7990,1910,7958,6007,1686,5910,790,8183,5766,895,1855,310,822,5950,5750,1671,1918,830,2038,1943,7998,278,134,1655,6143,5758,7943,5783,263,1926,1798,775,646,2046,318,383
+n=15 eligible=3421 omitted=42 minimum=16342 groups=1 example=501,3909,4045,8876,11812,3629,8868,3109,12108,12260,11813,3917,8741,12236,8740,549,11820,3621,11796,9548,4069,3117,12100,3605,3989,533,8725,12277,9260,4085,12276,11797,685,485,8724,8877,9252,12180,12181,8748,12109,9540
