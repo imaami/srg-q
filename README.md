@@ -10,10 +10,89 @@ Other words can have repeated targets. We reject a layer if it contains
 a loop, forget direction and merge repeated edges. Unless specified,
 different layers may share edges. The numbering of the vertices matters.
 
-**Research draft 1.2** includes the [PDF](cyclic-window-algebra-1.2.pdf),
-the [mathematical source](cyclic-window-algebra.md), eleven C17 programs,
-Python cross-checks and the finite catalogues. The results describe this
-specific whole-word model. We make no claim of publication priority.
+**Research draft 1.3** includes the [PDF](cyclic-window-algebra-1.3.pdf),
+the [mathematical source](cyclic-window-algebra.md), twelve C17 programs,
+Python cross-checks and the finite catalogues. This work has not been
+independently peer reviewed. No claim of publication priority is made.
+
+## Origin and contributions
+
+**Juuso Alasuutari** initiated and supervised this investigation. His
+interest in de Bruijn sequences led him to iterate the window map and
+look for groups of rotated words with no unordered edge in common.
+He asked whether superimposing the cycles could produce a strongly
+regular graph, then suggested allowing arbitrary fixed-width integers.
+We keep his name *de Bruijn machine* for the original idea and use
+*cyclic window map* for the mathematical function. Page 2 of the PDF
+walks through an eight-bit example.
+
+**ChatGPT (OpenAI) performed all the mathematical work for this
+investigation**, including the formulations, constructions, proofs,
+searches and computational checks. ChatGPT also wrote the report
+and the accompanying research programs. The report credits earlier
+work where used.
+
+## The order-13 example belongs to an infinite family
+
+Let $r$ be a sufficiently large power of two and put
+
+$$
+n=2^{r-1}+r+1,\qquad N=2^n.
+$$
+
+Two changes to the Pascal table give a numbering of $K_{N/2,N/2}$
+in which exactly **three** seeds fail to close after one lap. They
+form one 3-cycle. Their $3N$ proposals are impossible as arrows of
+legal words, yet every one of the $N^2/4$ unordered edges is available.
+The key is that no two failed proposals are reverses of one another.
+
+Section 16 derives both changed addresses from windows on two related
+trajectories. At $r=4$ the construction gives exactly 10 and 1,210,
+including the original moving triple. The finite certificates cover
+$r=4,8,16$ separately. The asymptotic proof does not identify a
+threshold connecting them to all subsequent powers of two.
+
+| Window width | What the verifier checks |
+|---:|---|
+| 13 | All six paths of interacting exchanges, the complete return permutation and coverage. A separate C check reconstructs the words. |
+| 137 | The 4,078 distinct exchange endpoints and an exact check for missing unordered pairs. |
+| 32,785 | The 1,048,558 distinct exchange endpoints and a sufficient test on 296,588 arrows between residues, with no reciprocal pair. |
+
+For a single command run `make check-families`. To inspect the checks
+individually, use
+
+```sh
+make residues
+./residues | cmp - results/family32785.txt
+python3 -B family.py
+python3 -B quartet.py -p128
+python3 -B quartet.py -p256
+python3 -B template.py --blocks --multiple
+```
+
+* `residues.c` regenerates the [large seed](results/family32785.txt)
+  by a deterministic local search with packed masks. Its search state
+  belongs to one instance.
+* `family.py` verifies that seed independently. At the two larger
+  orders the number of distinct endpoints after reduction modulo
+  $2^{61}-1$ reaches a proved upper bound for the full integers.
+  A projection cannot increase the count, so this is an exact check.
+  No $2^{32785}$-bit word is materialized.
+* `quartet.py` and `template.py` check the other constructions in
+  Sections 17 and 18. The general theorems use proofs in addition to
+  the finite calculations.
+
+To print both changed addresses at the largest verified order, run
+
+```sh
+python3 -B - <<'PY'
+from pathlib import Path
+from family import Family
+p, x = Path("results/family32785.txt").read_text().split()
+f = Family(16, int(p), int(x, 16))
+print(hex(f.t), hex(f.u))
+PY
+```
 
 ## Try the order-13 counterexample
 
@@ -102,7 +181,11 @@ This decision algorithm does not optimize the size of a cover.
 | 11–12 | Nonlinear solutions at every order $n\ge8$. At least $\Omega(N/(n\log n))$ individual entries can vary independently for large $n$. These give many numberings of the same abstract graph. |
 | 13 | Exact computation for a short list of table changes using permutations and XOR translations on power-of-two intervals. |
 | 14 | Of the $2^d$ Pascal words, $d=n-1$, at most $a_d$ can be omitted, where $\log_2 a_d=d-\Theta(d/\log d)$. Thus the minimum needs a fraction tending to one. The estimate extends to many nonlinear cuts. |
-| 15–16 | Restrictions on cuts outside the endpoint condition, reproducibility instructions and unresolved questions. |
+| 15 | Restrictions on cuts outside the endpoint condition. |
+| 16 | An infinite family containing the original pair. With more changes one can obtain $N^{1-o(1)}$ moving seeds while keeping every edge. At least $2^{\Omega(N/n^2)}$ cuts can preserve a single moving triple. |
+| 17 | Four changes give a single moving triple at $n=3p+1$ for every sufficiently large power of two $p$. |
+| 18 | An explicit 128-bit template gives two moving triples with just two changes at every $n=2^{11+6t}$ for integers $t\ge0$. |
+| 19 | Reproduction instructions, interpretation of the catalogues and open questions. |
 
 ## Reproducing the nonlinear searches
 
@@ -149,7 +232,8 @@ The search makes no assertion about the smallest order for this phenomenon.
   cases and also checks selected high orders. `tests/reproduce.py` is an
   optional exhaustive replay of the small multi-entry counts in Section 10.
 * `make check-full` includes the order-13 pair search, the order-seven
-  table search, the central-switch checks and the exact Pascal minima.
+  table search, the central-switch checks, the finite family certificates
+  and the exact Pascal minima.
   `make verify-results` independently checks the earlier 16-bit catalogue.
   The 10.9 billion labeling search and the optional multi-entry replay
   have separate commands.

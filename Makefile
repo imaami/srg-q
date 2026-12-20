@@ -1,15 +1,15 @@
 CC ?= cc
 CFLAGS ?= -O3 -march=native
 WARN = -Wall -Wextra -Wpedantic -Wshadow -Wconversion
-PROGRAMS = srg16 partitions groups realize census construct cuts localcuts pascal exception pairscan
+PROGRAMS = srg16 partitions groups realize census construct cuts localcuts pascal exception pairscan residues
 
 .PHONY: all clean check check-full check-algebra check-pairs
 all: $(PROGRAMS)
 
-$(filter-out census cuts localcuts pascal exception,$(PROGRAMS)): %: %.o cli.o
+$(filter-out census cuts localcuts pascal exception residues,$(PROGRAMS)): %: %.o cli.o
 	$(CC) $(LDFLAGS) -pthread -o $@ $^ $(LDLIBS)
 
-census cuts localcuts pascal exception: %: %.o
+census cuts localcuts pascal exception residues: %: %.o
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 %.o: %.c cli.h
@@ -18,7 +18,7 @@ census cuts localcuts pascal exception: %: %.o
 check: all check-algebra
 	python3 -B tests/check.py
 
-check-full: all check-algebra check-pairs
+check-full: all check-algebra check-pairs check-families
 	python3 -B tests/check.py --full
 	./partitions -n7 -u | diff -u tests/order7.expected -
 	./localcuts | diff -u tests/localcuts.expected -
@@ -53,3 +53,11 @@ check-pairs: all
 .PHONY: pdf
 pdf:
 	bash docs/build.sh
+
+.PHONY: check-families
+check-families: residues
+	./residues | cmp - results/family32785.txt
+	python3 -B family.py
+	python3 -B quartet.py -p128 | diff -u tests/quartet.expected -
+	python3 -B quartet.py -p256 | diff -u tests/quartet256.expected -
+	python3 -B template.py --blocks --multiple

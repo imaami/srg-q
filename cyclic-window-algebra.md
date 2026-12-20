@@ -8,6 +8,12 @@ small group of words to cover a graph. They have different answers.
 
 ## Results at a glance
 
+* **Infinite families.** Section 16 extends the exact order-13
+  example to orders $n=2^{r-1}+r+1$ for sufficiently large powers of
+  two $r$. Two table changes suffice. A simultaneous construction
+  gives $N^{1-o(1)}$ moving seeds while preserving every edge.
+  Sections 17 and 18 give two other infinite families, including
+  an explicit template with six moving seeds.
 * **Exact recognition.** The realizable graphs on fixed labels are the
   fixed points of a computable interior operator. A complete family of
   edge implications and an exact integer formulation follow.
@@ -55,6 +61,68 @@ They do not establish priority in the literature. All positive results
 assume that different layers may share edges except where disjointness
 is explicitly addressed. The accompanying source includes the proofs
 in Markdown, C17 tools and independent checks.
+
+## How the question arose
+
+Juuso Alasuutari was exploring binary de Bruijn sequences when he
+started following a particular map on their positions. Read a window
+of bits at the current position. Interpret it as an integer. Go to
+the position with that number and repeat. He called this the
+**de Bruijn machine**. We keep that name for the original idea and
+use *cyclic window map* for the function studied here. These are local
+names. A de Bruijn graph instead records the overlap between successive
+strings.
+
+The distinction is visible in eight bits. Take the integer `0x17`,
+padding it to eight bits, and read three bits at a time, low bit first.
+
+| Position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bit | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 |
+| Destination | 7 | 3 | 5 | 2 | 1 | 0 | 4 | 6 |
+
+Starting at zero gives the cycle $(0,7,6,4,1,3,2,5)$. Every
+three-bit value occurs once, so every position has exactly one
+incoming arrow. In general a de Bruijn word gives a permutation,
+possibly with several cycles. Rotating the word changes which
+positions emit the arrows.
+
+Alasuutari had found groups of rotated words whose cycles shared
+no unordered edge. What happens if you draw all their edges on the
+same numbered vertices? Could this produce a **strongly regular graph**,
+where every vertex has the same degree and the number of common
+neighbors of two distinct vertices depends only on whether they
+are adjacent?
+
+He then proposed a broader experiment. Keep the circular reading rule
+but allow **any** integer of the prescribed width. In an alternating
+word, for example, half the positions point to one value and half to
+another. Could such uneven layers together make a regular graph?
+This led to the distinction between an arrow that no permissible
+word can supply and an edge that can still be supplied in reverse.
+Section 10 gives a concrete example. Section 16 explains why the
+phenomenon persists at arbitrarily large orders.
+
+For an earlier example of Alasuutari's work with binary sequences,
+see his [order-five sequence data and Python code](https://gist.github.com/imaami/a371c3bbbc9119f067f3d531de928af0).
+The [SageMath reference](https://doc.sagemath.org/html/en/reference/combinat/sage/combinat/debruijn_sequence.html)
+gives the standard sequence definition.
+
+## Contributions and status
+
+**Juuso Alasuutari** initiated and supervised the project. He supplied
+the original machine idea, the motivating observations and code,
+posed the strongly regular graph question, and directed the successive
+investigations.
+
+**ChatGPT (OpenAI) performed all the mathematical work for this
+investigation.** This includes the formulations, conjectures,
+constructions, derivations, proofs, searches, and computational
+verification. ChatGPT also wrote these notes and the accompanying
+research programs. Established results used from the literature
+remain attributable to the authors cited. This is a research draft.
+The arguments and computations have not undergone independent peer
+review, and no claim of priority is made.
 
 # 1  The algebra of supports and of exact layers
 
@@ -269,7 +337,7 @@ realizability for every numbering.
 For $N=64$ take $a=40,b=19$. At vertex 41 both targets 9 and 41 are
 forbidden. At vertex 20 both targets 20 and 52 are forbidden.
 
-# 3  The complete linear laws for cyclic window counts
+# 3  Linear laws for cyclic window counts
 
 Let $n\ge2$, $N=2^n$, $k=n-1$ and $h=N/2$. Position arithmetic is modulo
 $N$. Read bit zero first. A cyclic $N$-bit word $w$ has window
@@ -436,7 +504,7 @@ therefore form one cycle of length $2N$. No walk closes in $N$ steps.
 There is no legal single-layer word even supported by these entries.
 This rules out a nonnegative decomposition despite all the affine laws.
 
-# 4  The unique affine cut, even with one orientation per edge
+# 4  Uniqueness of the affine cut
 
 Let $n\ge3$. Suppose the two color classes of a complete bipartite graph
 are given by a nonconstant affine binary function of the label bits.
@@ -1512,7 +1580,7 @@ Algorithm reference — D. G. Harris and A. Srinivasan,
 [A Constructive Lovász Local Lemma for Permutations](https://theoryofcomputing.org/articles/v013a017/),
 Theory of Computing 13 (2017), article 17, Theorem 6.1.
 
-# 9  Deleting one edge and the simple-graph affine hull
+# 9  Single-edge deletions and the affine hull
 
 **Theorem.** For $n\ge3$, deleting *any one* unordered edge from the
 complete graph leaves a realizable graph in the given numbering.
@@ -1853,7 +1921,7 @@ cmp both.txt undirected.txt
 wc -l both.txt
 ```
 
-# 11  A large family of nonlinear cuts from Pascal switches
+# 11  Nonlinear cuts from Pascal switches
 
 Put $d=n-1$, $m=d-1$, $N=2^n$, $Q=2^a\le d<2Q$, and $R=4Q$.
 Read each truth-table address as an $m$-bit integer, low bit first.
@@ -2829,7 +2897,7 @@ Deleting $k$ vertices changes the maximum independent set size by at
 most $k$ even with loops. Thus the two omission numbers differ by
 $O(RE)=O(a_d/d)$, as claimed.
 
-# 15  Necessary conditions for complete bipartite targets
+# 15  Necessary conditions for bipartite cuts
 
 Let $n\ge2$. Fix a nonconstant coloring $c$ of the $N=2^n$ positions, put $M=N/2$
 and let $A_i$ be the set of windows possible at $i$ among all cyclic
@@ -3060,7 +3128,1241 @@ stronger $|S|\ge M/2+C_L/(2\cdot2^{L-d})$. In particular, at
 $N=128$ we have $L=7$ and $C_L=2+(128-2)/7=20$, so a nonempty
 side with no consecutive labels needs at least 37 vertices.
 
-# 16  Reproduction and remaining questions
+# 16  The order-13 example in an infinite family
+
+The two changes at order 13 can be specified by placing two windows
+of related affine trajectories. This gives a rule that survives changes
+in order. The reason for the failure of directed coverage is a product
+of two intersecting transpositions. The reason undirected coverage
+survives is a separate constraint on the labels visited by the moving
+seeds.
+
+**Theorem.** Let $r$ tend to infinity through powers of two and put
+
+$$
+P=2^r,\qquad Q=P/2,\qquad d=Q+r,\qquad n=d+1,\qquad N=2^n.
+$$
+
+At every sufficiently large such order, **two** changes to the Pascal
+table suffice to cover $K_{N/2,N/2}$ with exactly three nonclosing
+seeds. The one-lap permutation has a single 3-cycle off its fixed set.
+Precisely $3N$ crossing arrows are impossible.
+
+More generally there is an integer $M_*$ with
+
+$$
+M_*\ \ge\ 2^{Q-O(Q\log r/r)}=N^{1-o(1)}
+$$
+
+such that for each positive **odd** $m\le M_*$ we can make $2m$ changes
+and obtain $m$ disjoint 3-cycles, no other moving seeds, and full
+undirected coverage. Then $3mN$ crossing arrows are impossible. The
+number of moving seeds is unbounded, though the displayed lower bound
+does not guarantee a positive fraction of the seeds.
+
+The same placement rule works at $r=4,8,16$, giving window widths
+13, 137 and 32,785. These finite members have separate certificates.
+The proof for large $r$ is an existence argument. We make no assertion
+that the finite checks reach its threshold. In particular this is a
+family of numbered cuts, with a specific order-13 member. A procedure
+for extending an arbitrary order-13 cut is a different question.
+
+## The construction
+
+Use the seed convention of Section 5. All vector additions in this
+section are over the binary field. For a bit sequence $w$, let $V_a(w)$
+denote its $d$ consecutive bits starting at $a$, low bit first.
+The odd entries of Pascal row $d$ are at $0,r,Q,d$. In an aligned
+block of $P$ phases, the unchanged affine recurrence reads
+
+$$
+w_l+w_{l+r}+w_{l+Q}+w_{l+d}=1+h+l_0.
+$$
+
+Here $l_0$ is the low bit of the relative phase. The constant $h$ is
+the XOR of the absolute position bits $r,Q,d$. In four aligned blocks
+it follows the pattern $b,1+b,b,1+b$, with $b$ the XOR of bits $Q,d$.
+These patterns complement half a lap later. We take $r\ge4$.
+
+Write $B_{a,h}(x)$ for the state at phase $a$ from seed $x$ under this
+affine recurrence, and $A$ for the homogeneous step. All affine
+trajectories have period dividing $P$. Indeed with $D=1+T$ the left
+side is $D^d w$, and the right side is a combination of $E_0,E_1$.
+Both have periodic lifts as $d+1<P$. Also $A^P=I$.
+Let $e_0$ be the lowest unit vector and set
+$$
+v_a=A^{-a}e_0,\qquad \sigma_a=\sum_{l=0}^{a-1}v_l .
+$$
+Changing $h$ changes the pulled-back seed of a fixed state by
+$\sigma_a$. Subscripts on $v,\sigma$ are cyclic modulo $P$, since
+$\sigma_P=0$.
+
+Choose
+$$
+i=Q/4,\qquad j=Q-3(r-4),\qquad i<p<j,\qquad
+p\text{ even},\qquad \Delta=v_p+v_{p+1}.
+$$
+From a seed $x$ take the two table addresses
+$$
+t=\lfloor B_{j,1}(x)/2\rfloor,\qquad
+u=\lfloor B_{i,0}(x+\Delta)/2\rfloor.
+$$
+We will require
+$$
+\begin{aligned}
+ 2t&\equiv P+p\pmod{4P}, & (2t)_Q&=0,\\
+ 2u&\equiv 3P+p\pmod{4P}, & (2u)_Q&=1 .
+\end{aligned}
+$$
+In a collection of pairs, all use the same $p$, all addresses must be
+distinct, and every $t$ must be smaller than every $u$. Flip precisely
+those entries. No further changes will be needed.
+
+## Following the exchanges
+
+For each address $c$, phase $a$ and forcing $h$ there is a swap of the
+two seeds $B_{a,h}^{-1}(2c),B_{a,h}^{-1}(2c+1)$, as in Section 11.
+Retain two copies of that edge, the original and its translate by
+$\Delta$. The subscript 0 or 1 below denotes this translation choice.
+The word *contact* means that two distinct edges have an endpoint in
+common. Coincident copies of the same swap commute.
+
+For each pair call the swap at $(i,0,u)$ $R$, and that at $(j,1,t)$
+$S$. By construction the endpoints are
+$$
+R_1=\{x,x+v_i\},\qquad S_0=\{x,x+v_j\}.
+$$
+Thus $R_1,S_0$ meet at $x$, and $R_0,S_1$ meet at $x+\Delta$.
+For the moment suppose these are the only contacts, the four indicated
+edges each occur just once in the list of tagged swaps, and the triples
+for all pairs and translates are disjoint. We prove that these
+conditions suffice for the claimed permutation.
+
+A changed address also changes the external forcing twice in each
+half-lap. In coordinates following the affine solution a forcing flip
+at $a$ adds $v_a$. This translation commutes with the swaps of its
+own phase, whose edges have that same direction. Place the addition
+for $p$ after its swaps and that for $p+1$ before its swaps.
+Together they insert $\Delta$ between the phases. At an intermediate
+state before the second addition the physical coordinate differs by
+one low bit from the coordinate after it. Equivalently one can use
+the coordinate before **either** addition for the low $r$ bits at
+$p+1$, since $A^{p+1}v_p=Ae_0$ changes only the highest state bit.
+
+Without external changes, all untranslated swaps commute and each
+appears an even number of times in a group of four blocks. Such a
+group is the identity. With one pair of forcing changes it is the
+conjugate of translation by $\Delta$ by the preceding part of the
+group, hence an involution. There is at most one pulse pair per group.
+The $m$ groups containing the first addresses all have the same
+action. So do the $m$ containing the second addresses. The second
+half repeats this with complemented $b$. For odd $m$ each run
+therefore reduces to one group.
+
+Move the four translations to the end of the product, where they
+cancel, tagging the intervening exchanges according to the accumulated
+translation. Isolated exchanges cancel. Indeed, for any fixed phase
+the number of blocks between changes of translation status in a half-lap
+is even, since the two pulse blocks have indices 1 and 3 modulo four.
+Both status classes thus have even size in that half. Each block
+gets the opposite forcing at the same status in the second half.
+Each isolated tagged exchange therefore occurs an even number of times.
+
+For each pair the following list gives the remaining swaps in
+chronological order. Each block supplies $R$ if $h=0$ and $S$ if
+$h=1$. The translation changes after $R$ or before $S$ in the pulse
+block since $i<p<j$.
+
+| Group | $b$ | Pulse block from zero | Exchanges |
+|:---|---:|---:|:---|
+| First half, $t$ | 0 | 1 | $R_0 S_1 R_1 S_1$ |
+| First half, $u$ | 1 | 3 | $S_1 R_1 S_1 R_1$ |
+| Second half, $t$ | 1 | 1 | $S_0 R_0 S_1 R_1$ |
+| Second half, $u$ | 0 | 3 | $R_1 S_1 R_1 S_0$ |
+
+Restricting to $R_0,S_1$ gives $R_0 S_1^4 R_0 S_1^2=I$.
+On $R_1,S_0$ the product reduces to $R_1 S_0 R_1 S_0$. Thus the
+actual return cycle is
+$$
+x\longrightarrow x+v_j\longrightarrow x+v_i\longrightarrow x .
+$$
+At every phase, in affine seed coordinates, trajectories from this
+triple stay in its union with its translate by $\Delta$, subject to
+the intermediate-bit observation above. This holds even in groups
+that were canceled in the product, since each individual swap preserves
+this union and the inserted translation exchanges the two triples.
+
+## Which additional contacts must be avoided?
+
+We now work at sufficiently large $r$, with even $3Q/8\le p<Q/2$.
+There is a useful linear projection $\pi$ from the $d$-bit seed
+space to $Q$ bits under which $v_a$ maps to the coordinate vector
+$e_{a\bmod Q}$. To see this, $e_0,Ae_0,\ldots,A^{d-1}e_0$ form a
+basis by their successive leading positions, and the same is true
+of the inverse powers by multiplying through by $A^{d-1}$. The
+annihilating polynomial of $A^{-1}$ is $(1+z)^d$, divisible by
+$1+z^Q$. Reducing modulo the latter gives exactly this projection.
+
+For one fixed pair, parameterize the phase of a $t$ exchange as $j+s$
+and that of a $u$ exchange as $i+s$. Write $Y_s$ for the state at
+phase $-s$ of the trajectory from $x$ with forcing choice 1.
+The endpoints of the translated and untranslated exchanges are
+$$
+\begin{aligned}
+t:\ &Y_s+\eta\sigma_{j+s}+\epsilon\Delta+e v_{j+s},\\
+u:\ &Y_s+\sigma_s+A^{-s}\Delta+\eta'\sigma_{i+s}
+                  +\epsilon'\Delta+e'v_{i+s}.
+\end{aligned}
+$$
+Here $\eta=h+1+s_0$, $\eta'=h'+s_0$, and $e,e'$ independently take
+both bit values. These formulas follow by shifting the two defining
+trajectories back $s$ steps. The forcing parity shifts by $s_0$.
+The two original trajectories have opposite forcings, so their
+difference at $-s$ is $A^{-s}\Delta+\sigma_s$.
+
+**Equal offsets.** For a contact between the two lines at the same $s$,
+cancel $Y_s$, project by $\pi$, and take cyclic first differences
+on the $Q$ coordinates, sending $e_l$ to $e_l+e_{l+1}$. This sends
+$\pi(\sigma_a)$ to $e_0+e_a$ with indices read modulo $Q$. The term
+$A^{-s}\Delta$ contributes $e_{p+s}+e_{p+s+2}$. These two positions
+are far from $s,s+i,s+j$ and their successors, since $p$ is far
+from $0,i,j$ modulo $Q$. They can only cancel against positions in
+$\{0,p,p+2\}$. The only pair at distance two there is $p,p+2$.
+Hence $s=0$ modulo $Q$ and $\epsilon\ne\epsilon'$. Positions $i+1,j+1$
+now force $e=e'=0$, then positions $i,j$ force $\eta=\eta'=0$.
+The original projected equation requires $\pi(\sigma_s)=0$, excluding
+$s=Q$. These are exactly the two intended contacts. Within either
+line for fixed $s$ the direction is fixed, so intersecting edges
+coincide. At the two anchor phases $i,j$ there are no duplicate copies,
+since $\pi(\sigma_a)$ has a run of $a$ ones there and cannot cancel
+a sum of at most three coordinate vectors.
+
+**Offsets differing by $Q$.** The projection of $Y_s+Y_{s+Q}$ is an
+alternating binary vector. Indeed the homogeneous shift by $Q$ projects
+to the identity, and pulling back the intervening $Q$ affine steps
+adds alternating coefficients of the $Q$ consecutive directions.
+Every other projected term above has only a bounded number of cyclic
+changes. Their sum cannot cancel $Q$ changes for large $Q$.
+
+**All other offsets.** For fixed choices of indices and bits the equality
+of two endpoints is an affine equation in $x$ with linear part
+$A^{-s}+A^{-s'}$. Its kernel dimension is at most $Q/2$. In fact a
+fixed homogeneous state for a shift of $s-s'$ has period dividing
+$\gcd(P,s-s')\le Q/2$, and the first period determines it. There are
+$O(P^2)$ equations. We can discard every bad seed for a single pair
+at a cost of at most $O(P^2)2^{Q/2}$ seeds.
+
+For fixed $p$, each individual endpoint in the two lines is an
+invertible affine function of $x$. A retained seed can thus exclude
+only $O(P^2)$ other seeds by cross-pair coincidences. This last test
+also excludes equal addresses, as their phase-zero edges would
+coincide. It remains to produce many seeds on which we can afford
+these exclusions, without losing undirected coverage.
+
+## Assigning the address bits
+
+Choose a cyclic $Q$-bit word $Z$ and an $r$-bit correction $L$.
+Take $x$ to have first $Q$ bits $Z$, then the first $r$ bits of $Z$
+XOR $L$. The affine stream from it at phase $0\le l<P$ is
+$$
+Z_{l\bmod Q}+[l\ge Q]L_{l\bmod r}+F_h(l),\qquad
+F_h(l)=[l\ge Q]\,[l\mathbin{\&}r\ne0](1+h+l_0).
+$$
+Indeed, the sum of the two halves changes by $1+h+l_0$ when
+advanced by $r$. This verifies the recurrence and the initial state.
+The homogeneous trajectory from $v_a$ is one exactly at $a$ and at
+$a+Q+r,a+Q+2r,\ldots,a+2Q-r$ modulo $P$. For $a=0$ this follows
+from the same formula with $Z$ supported at zero, $L$ supported at
+zero and no forcing. The inverse power shifts these positions by $a$.
+In particular, every $r$ consecutive bits contain at most one such
+one.
+
+Take an even common $p$ in $[3Q/8,Q/2)$. At positions $i+1,\ldots,i+r+1$
+and $j+1,\ldots,j+r+1$, prescribe bits 1 through $r+1$ of $3P+p$
+and $P+p$, respectively. Both intervals lie strictly in the first
+$Q$ positions for large $r$. In the first interval also XOR the
+homogeneous stream from $\Delta$ to compensate for the changed seed.
+The resulting bits impose the required two congruences. This last
+correction changes at most four positions.
+
+We want the highest bit of $B_{i,0}(x+\Delta)$ to be one and that of
+$B_{j,1}(x)$ to be zero. Their positions in the streams are
+$i+Q+r-1$ and $j+Q+r-1$. Use $L$ at residues $i-1,j-1$ modulo $r$
+to achieve this and set all other bits of $L$ to zero. These residues
+are $r-1$ and 11 for large $r$. Finally set $Z_i,Z_j$ to give the
+required bits at $i+Q,j+Q$. These two positions had been left free,
+and neither affects the two highest bits. Thus every first address
+precedes every second address, even across different choices of $Z$.
+
+For the next argument use the uncorrected $Z$, with the two
+prescriptions but before the sparse changes just described. At each
+phase $a$ modulo $P$ every possible low-$r$ target from the two
+triples is a cyclic $r$-window of this $Z$ starting at $a$ modulo
+$Q$, XOR the corresponding window of one of $F_0,F_1$, up to at
+most $E=12$ bit errors. Indeed the anchor corrections and the two
+choices of $Z_i,Z_j$ cost at most six, $L$ at most two, and
+$\Delta$ and either $v_i$ or $v_j$ together at most three. The
+intermediate pulse position was accounted for above. We will permit
+**all** these errors. This removes any dependence on the eventual
+choice of $p$ from the list of error patterns.
+
+If there are no opposite arrows in this larger relation on residues,
+including no self-arrows, then there are no opposite proposals on the
+actual labels. This sufficient condition allows us to choose all the
+seeds simultaneously.
+
+## Choosing many seeds that work together
+
+We give a single simultaneous construction. Its purpose is stronger
+than eliminating reciprocal arrows separately for each seed. We want
+to choose many different seeds whose candidate arrows avoid reversals
+even when the two arrows come from **different** seeds.
+
+Use the $Q$-bit word $Z$ before the bounded anchor corrections. In the
+two anchor windows at $i+1$ and $j+1$, overwrite the prescribed low
+digits with the same digits of $p$ and the specified control bits,
+postponing the sparse corrections to the error masks. An even $p$
+between $3Q/8$ and $Q/2-2$ has $r-5$ free consecutive digits. Thus
+apart from a bounded number of control positions the circular word
+has four tracks of independent symbols. There are two long ordinary
+tracks and two copies of the same $r-5$ independent marker digits.
+Independent symbols mean independent fair bits before any further
+restrictions. The $Q$-bit word is used twice over the $P$ phases.
+
+Treat the uncorrected $Z_i,Z_j$ as fixed zeros as well. Both
+positions will be overwritten.
+
+Set $b=\lfloor r/16\rfloor$ and $h=\lceil 5\log_2 r\rceil$. Partition
+each independent track from its beginning into consecutive slots of
+length $b$, leaving a shorter terminal piece unused. Use the same
+partition in the two copies of the marker. Every circular $r$-window
+contains a whole slot, for sufficiently large $r$. Indeed, it meets
+at most one marker region, hence splits into at most three track
+segments and a bounded number of control positions. The longest
+segment has length at least $2b$.
+
+The fixed templates here are restrictions of a bounded list of
+global phase patterns. For each slot, for each of its physical
+occurrences (at most four), and for each template, reserve $E+1$
+disjoint stretches of $h$ consecutive positions. Fix their bits to
+match that template there. All reservations within the same
+independent slot are disjoint, possible since $O(h)=o(b)$. The
+total number of bits fixed this way is $O(Q\log r/r)$, with only
+$O(\log r)$ in any $r$-window since a window meets boundedly many
+slots. Every candidate output now contains a run of $h$ zeros, even
+after all allowed errors, because it contains an entire slot.
+Let $C$ denote the set of residues modulo $P=2^r$ containing such a
+run in their low $r$ bits. Then
+
+$$
+ |C|\le Pr2^{-h}\le P/r^4.
+$$
+
+A reciprocal pair must therefore have both residues in $C$. Mark
+all symbols used by the windows starting at these residues, together
+with all marker digits. This adds at most $O(P/r^3+r)$ symbols.
+We next fix them **once for all seeds**.
+
+For each unordered pair $a,b'\in C$, including equality, forbid the
+event that $b'$ is a candidate output at $a$ and $a$ is a candidate
+output at $b'$. Over the still random marked symbols each window
+uses at least $r-O(\log r)$ distinct independent bits. In particular
+one window cannot see both copies of a marker. A prescribed target
+requires one of at most $O(r^E)$ length-$r$ strings, allowing the
+bounded list of templates and all errors. The probability of a bad
+event is at most $P^{-2+o(1)}$ for windows with disjoint sets of
+random symbols and $P^{-1+o(1)}$ for windows with a common symbol.
+The latter estimate uses just one of the two targets.
+
+Every window shares symbols with $O(r)$ other windows. Ordinary
+positions must be within $r$ modulo $Q$, and occurrences of marker
+digits lie in a bounded number of intervals of length $O(r)$.
+Join events when they use common random symbols. Each event then
+has $O(rP)$ neighbors of the first type and $O(r^2)$ of the second.
+The sum of their probabilities is $o(1)$. The asymmetric local
+lemma with weights twice the probabilities gives a choice avoiding
+all bad events, since the product of one minus the neighboring
+weights is at least one minus their sum, hence at least $1/2$.
+Nonneighbors depend on disjoint random symbols.
+
+Fix any such choice, including the common $p$. All remaining free
+bits can be assigned arbitrarily and independently for different
+seeds. The union of their candidate residue arrows has no reciprocal
+pair, so the actual arrows cannot contain one either. There are
+
+$$
+2^{Q-O(Q\log r/r)}
+$$
+
+choices of $Z$, since the initial marker restrictions cost $O(r)$
+bits. They give distinct seeds, as the remaining free bits occur
+unchanged outside the anchors.
+
+The rank exclusions for endpoints of the same seed discard at most
+$2^{Q/2+O(r)}$ candidates, even when bounded sparse corrections are
+allowed by a union bound. For a fixed retained seed, equality of an
+endpoint with one belonging to a second seed leaves only $O(P^2)$
+possibilities for that seed. There are $O(P)$ endpoints on each
+side, and for fixed phase data the expression in the second seed is
+an invertible affine transformation, since $p$ is now fixed.
+Greedy deletion therefore retains
+$2^{Q-O(Q\log r/r)}=N^{1-o(1)}$ mutually compatible seeds.
+Use any odd number of them up to this bound.
+
+This completes the proof. In particular taking one pair gives the
+infinite family of double changes. There are also at least
+$2^{M_*-1}$ distinct numbered solutions from nonempty odd subsets of
+the retained pairs. Exchanging colors cannot identify two of them
+because the available addresses all share the prescribed low bits.
+
+## Many changes with exactly the same three moving seeds
+
+There is another way to use spare addresses. Start with one successful
+pair at a sufficiently large order in this section. We may freely
+add an **even** subset of a set of $\Omega(N/n^3)$ extra addresses
+without changing the moving triple or losing undirected coverage.
+This gives at least $2^{\Omega(N/n^3)}$ distinct numbered solutions
+having just three moving seeds.
+
+Indeed, take the pool of addresses $c$ with the same low congruence
+and high bit as $t$, and highest address bit zero. This last condition
+puts every additional first address before $u$ by the choice of its
+highest bit. The pool has size $\Omega(N/P)$. Parametrize $c$ by a
+state $y$ with $c=\lfloor y/2\rfloor$. For a single address the
+two endpoints at phase $a$ are affine functions of $y$ with linear
+part $A^{-a}$, after fixing the low bit, forcing and translation
+choices. As above, different offsets apart from $Q$ give at most
+$O(P^2)2^{Q/2}$ bad states altogether. Offsets differing by $Q$ are
+excluded by the same alternating projection, since the trajectory
+through $y$ has alternating forcing. At the same phase, intersecting
+exchanges coincide. We may therefore keep all but a vanishing fraction
+of the pool.
+
+Exclude all coincidences with the tagged swaps of the original pair.
+For any one retained address, there are $O(P)$ endpoints to protect
+and $O(P)$ choices of phase, forcing and translation for another
+address. Each choice specifies just one middle string at a given
+endpoint. Thus $O(P^2)$ further addresses per choice suffice for
+exclusion. Greedy selection gives the claimed pool size.
+
+All new exchanges commute with one another and the old ones, including their
+translates. An even number of extra addresses keeps the number of
+first-type pulse groups odd. Each pure group still cancels. All
+first-type pulse groups use the same changed feedback and hence the
+same involution as one another. The reduced table of exchanges on
+the two triples is unchanged. The six-coordinate residue restriction
+continues to apply, proving the assertion.
+
+The count improves by a factor $P$ in the exponent if one counts
+conflicts on average. For fixed phase and translation choices, every
+shared endpoint comes from a common seed. Allow this seed to range
+over all possibilities. Its homogeneous stream has arbitrary first $Q$
+bits and an independent $r$-bit difference between the two halves,
+as in the formula for $Z,L$. Condition on the latter difference.
+The requirement on the low $r$ address bits of both entries prescribes
+two length-$r$ substrings of $Z$ up to fixed additive masks, one
+starting just after each phase. If the phase distance modulo $Q$ is
+$k$ in the shorter direction, at least $r+\min(r,k)$ independent
+bits have been prescribed. Each seed determines both addresses.
+There are $O(P)$ ordered phase pairs at each distance and only
+constantly many choices of forcing and translation. The number of
+conflicting address pairs is at most
+$$
+O(P)2^d\sum_{k=0}^{Q/2}2^{-r-\min(r,k)}=O(2^d).
+$$
+The average degree in the resulting conflict graph is $O(P)$. Keep
+the half of the addresses with smallest degrees and select greedily.
+This retains $\Omega(N/P^2)$ addresses.
+Taking even subsets gives **at least $2^{\Omega(N/n^2)}$ numbered
+solutions with exactly the original three moving seeds**.
+
+## Three explicit members
+
+The parameters below use the same definitions of $i,j,t,u,\Delta$.
+The large-order proof only needs $p$ in its restricted interval for
+counting. The finite checks use the actual values.
+
+| $r$ | Window width $n$ | $i$ | $p$ | $j$ | Moving seeds |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 13 | 2 | 4 | 8 | 3 |
+| 8 | 137 | 32 | 50 | 116 | 3 |
+| 16 | 32,785 | 8,192 | 12,680 | 32,732 | 3 |
+
+At order 13, $x=1504$ gives **exactly** $t=10,u=1210$, with
+$\Delta=51,v_i=4,v_j=272$. It yields the cycle in Section 10.
+There are extra contacts at this small order, so the isolated-contact
+hypothesis is unnecessary for this member and is not assumed there.
+The first-principles check of Section 10 and the independent compressed
+check establish both the return map and coverage.
+
+We can also explain the extra contacts. Enumerating the $16P=256$
+tagged endpoints gives four additional paths of two edges, centered
+at $0,1920$ and their translates by $51$. All come from address 10.
+At center zero the two $(a,h)$ tags are $(10,0),(11,1)$. At 1920
+they are $(10,1),(11,0)$. Both phases follow the pulse, so they
+have the same translation status within any one block. Each active
+path receives exactly one swap per block of its status. In the first
+half there are $(2u-2t)/P=150$ translated blocks and 106 untranslated
+blocks at these phases. In the second half the status repeats and the
+forcing reverses. Each first-half product has even length, so it
+reduces to a power of the product of the two swaps. Interchanging
+them gives the inverse power. The four paths therefore cancel.
+The same two contacts as in the general construction account for the
+surviving cycle.
+
+At order 137 take $x$ and the resulting addresses in this order.
+
+```
+0xb05323270e269e0d37f2a74f3f52e6b438
+0x0d582c3020b17dfe817b6dbb8374b58299
+0x5bc7b734d829919387134f069bf955a199
+```
+
+At order 32,785 the seed, which itself occupies 32,784 bits, is stored
+as the second integer of `results/family32785.txt`. The first is $p$.
+The generator `residues.c` uses local changes of the free bits until
+there are no reciprocal residue arrows. The verifier is independent
+of this heuristic.
+
+**Finite certificates.** At orders 137 and 32,785, count distinct
+endpoints of the tagged exchanges after reducing each integer modulo
+$2^{61}-1$. There are $16P$ entries before merging. We know of 18
+repetitions in the actual vectors. The two intended contacts account
+for two. At each of phases zero and $P-1$, the two forcings give
+the same edge since $\sigma_0=0$ and $\sigma_{P-1}=v_{P-1}$. These
+give 16 more, counting two addresses, two endpoints, both translates
+and both phases. All 18 identifications concern distinct pairs of
+entries. The counts after reduction are 4,078 and 1,048,558,
+respectively, both exactly $16P-18$. A projection can only decrease
+the distinct count. Therefore there are no further contacts, with
+no probabilistic assumption about the modulus.
+
+At order 137 the algorithm of Section 13 checks the full list of
+missing pairs, which is empty. At order 32,785 the verifier instead
+follows the six possible seed coordinates under both affine forcings
+over one block. It records 296,588 distinct arrows between the 65,536
+residues and checks there is no reciprocal pair, including self-arrows.
+This uses the actual six coordinates, which give a smaller sufficient
+test than the enlarged error sets used for the existence proof.
+
+```sh
+make residues
+./residues | cmp - results/family32785.txt
+python3 -B family.py
+```
+
+# 17  A commutator with four changes
+
+**Theorem.** For every sufficiently large power of two $p$, put
+$d=3p$, $n=d+1$, $N=2^n$. There are at least
+$2^{3d-O(\log d)}$ distinct normalized cuts obtained by changing
+four entries of the Pascal middle table for which the one-lap permutation
+moves exactly three seeds and every unordered crossing pair is covered.
+Thus even the smallest possible nonzero number of moving seeds can
+coexist with undirected coverage in arbitrarily high orders.
+
+The construction uses a commutator of two matchings. The one exceptional
+intersection makes a three-cycle. A separate local argument ensures that
+the three moving seeds never propose opposite arrows.
+
+## Periodic coordinates
+
+Write $P=4p$, $m=\log_2 P$. The Pascal mask uses just the four bits
+$0,p,2p,3p$. A pure block of $2P$ positions has fixed high contribution
+$h$, so its original affine forcing is $1\oplus h\oplus (a\bmod2)$
+at relative position $a$. The unmodified recurrence therefore runs on a
+$P$-periodic string $X$ with the column parities
+
+$$
+X_t\oplus X_{t+p}\oplus X_{t+2p}\oplus X_{t+3p}
+=1\oplus h\oplus(t\bmod2),\qquad 0\le t<p.
+$$
+
+Indeed the first $d$ bits determine the remaining $p$, and the periodic
+extension satisfies the recurrence. Let $\pi$ denote projection to the
+first $d$ bits. For each fixed parity vector this projection is bijective.
+Use cyclic indices modulo $P$ on strings, with rotation
+$(\rho_l X)_{a+l}=X_a$. Write $e_a$ for a unit vector, and put
+
+$$
+D_a=e_a+e_{a-p},\quad
+E_a=\mathbf1_{[a-p,a)},\quad Z_a=E_a+E_0,\quad
+\delta_a=D_a+D_{a+1}.
+$$
+
+All string additions are binary. $E_a$ toggles every column parity.
+The vectors $D_a,Z_a,\delta_a$ have zero column parities, so equality
+between their sums can be tested after projection without loss.
+
+An address $v$ is a string of $d-1$ bits. At phase $a$, exactly two
+affine trajectories have $v$ in positions $a+1,\ldots,a+d-1$. Their
+difference is $D_a$. Changing feedback at $v$ exchanges these two seeds
+just before the affine step, in the coordinates following the affine
+trajectory. Call this exchange $F(v,a,h)$. If $v$ was read at phase $c$
+of a reference string $W$ with $h=0$, its two endpoints at $a=c+l$
+are precisely
+
+$$
+\pi\big(\rho_l W+\gamma E_a+bD_a\big),\qquad
+\gamma=h\oplus(l\bmod2),\qquad b\in\{0,1\}.
+$$
+
+The rotation changes the required parity by $l\bmod2$. The correction
+$E_a$ leaves the middle string unchanged, as does $D_a$.
+
+## Four addresses
+
+Choose
+
+$$
+i=\lfloor p/6\rfloor,\qquad r=p/4,\qquad
+j=\lfloor p/3\rfloor,\qquad s=p/2,\qquad
+\Delta=\delta_r+\delta_s.
+$$
+
+Take a random string $X$ with the prescribed column parities for $h=0$.
+Let $T$ be the middle string read at $i$ in $X$, and $U$ the middle
+string at $j$ in $Y=X+\Delta$. Use two additional independent random
+strings with the same parities to obtain $T'$ at $i$ and $U'$ at $j$.
+For each address $v$ define
+$H(v)=v_{p-1}\oplus v_{2p-1}$. Impose the following conditions on these
+four strings, interpreting an address as an integer, low bit first.
+
+| Address | Residue modulo $P$ | Two most significant bits | $H(v)$ |
+|:---|---:|:---:|---:|
+| $T$  | $r/2$ | 00 | 0 |
+| $T'$ | $r/2$ | 01 | 1 |
+| $U$  | $s/2$ | 10 | 0 |
+| $U'$ | $s/2$ | 11 | 1 |
+
+The constraints are compatible for large $p$. At either read phase
+$c=i,j$, they specify the bits in columns $c+1,\ldots,c+m$, a bit
+in each of columns $c-2,c-1$, and the XOR of two bits in column $c$.
+These column sets are disjoint between $i$ and $j$. They impose only
+$O(m)$ affine constraints in total, preserving independence across
+columns. The low prescribed bits of $T,U$ specify exactly the substrings
+$X_{i+1},\ldots,X_{i+m}$ and $X_{j+1},\ldots,X_{j+m}$, since
+$\Delta$ vanishes there. Each substring contains just one 1.
+
+The changed forcing occurs at $2v,2v+1$ and their translates by $N/2$.
+To put all eight pairs in separate blocks, impose the additional
+condition that each address lies away from the endpoints of its quarter
+by at least $P$. The probability of failure is
+$2^{-d+O(m)}$ for each address, by uniformity before conditioning.
+The block-relative phases are $r,r,s,s$ and the high bits are
+$0,1,0,1$ in the first half, then $1,0,1,0$ in the second.
+
+## Intersections of translated exchanges
+
+Allow each exchange to be translated in seed coordinates by $\pi\tau$,
+$\tau\in\{0,\delta_r,\delta_s,\Delta\}$. Compare endpoints by the
+formula above.
+
+First discard coincidences between endpoints based on independent
+reference strings, or based on distinct rotations $l,l'$ of the same
+random string. For each specified comparison of the first kind the
+unconditioned collision probability is $2^{-d}$. For the second kind,
+the linear map on homogeneous variations is
+$\pi(\rho_l+\rho_{l'})$. Its kernel consists of strings of period
+dividing $\gcd(P,l-l')\le 2p$, because projection is injective on
+zero-parity strings. Its rank is therefore at least $d-2p=p$.
+Conditioning on the address constraints costs a factor at most
+$2^{O(m)}$. A union bound over $O(P^2)$ comparisons gives probability
+$o(1)$ of any such collision. By the same reasoning we can also exclude
+all endpoints in
+
+$$
+\pi(X+V),\qquad V=\langle D_i,D_j,\delta_r,\delta_s\rangle,
+$$
+
+except those from $T,U$ at rotation zero. For these latter two, $h=1$
+is excluded as well since $Z_i$ and $Z_j$ have weight of order $p$ and
+the other masks have bounded weight.
+
+It remains to examine equal rotations based on the same random string.
+For the same address at phase $a$, equality requires
+
+$$
+\tau+\tau'+(b+b')D_a+(\gamma+\gamma')Z_a=0.
+$$
+
+If the last coefficient is one, $a$ must be within five of zero on
+the circle, since $|Z_a|=2\min(p,\operatorname{dist}(a,0))$. Here
+distance is circular and bars indicate Hamming weight. The supports
+near zero or $-p$ cannot cancel $\delta_r$ or $\delta_s$, so
+$\tau=\tau'$. If the last coefficient is zero, the same conclusion
+holds since a single $D_a$ has weight two. Thus any meeting at the same
+address and phase just gives an identical exchange.
+
+For $T,U$ at phases $a=i+l$, $b'=j+l$, equality requires
+
+$$
+\rho_l\Delta+\tau+\tau'+eD_a+fD_{b'}
+=\gamma Z_a+\gamma' Z_{b'},\qquad e,f\in\{0,1\}.
+$$
+
+The left side has weight at most 20. Both coefficients on the right
+cannot be one since $|E_a+E_{b'}|=2(j-i)$. If exactly one is one, $a$
+or $b'$ is within ten of zero. The column $r+l$ modulo $p$ is then
+within a bounded distance of $p/12$ or $-p/12$. The two bits there
+from $\rho_l D_r$ are unmatched. Indeed this column is far from
+$0,r,s$ and from $a,b'$ modulo $p$, and also differs from the other
+three shifted columns. This is impossible.
+
+When both coefficients vanish, the four columns
+$r+l,r+l+1,s+l,s+l+1$ modulo $p$ must all be matched by
+$\tau+\tau'$, since they are disjoint from $a,b'$ modulo $p$.
+This forces $\tau+\tau'=\Delta$ and $l=0$ modulo $p$. The two
+runs of two columns cannot be exchanged by a translation since
+$s-r=p/4$. We then need $e=f=0$ and $\rho_l D_r=D_r$, which forces
+$l=0$ modulo $P$. Hence $h=0$ for both. Conversely these conditions
+give exactly one common endpoint.
+
+## The return permutation
+
+For fixed $h$ the unshifted exchanges at all phases in one $P$-period
+are disjoint. They repeat in the second period, so the pure block acts
+as the identity even with the changed feedback. Let $L_{a,h}$ be the
+product of the unshifted exchanges through phase $a$ inclusive, over
+all four addresses. This is a matching.
+
+The changed pair of forcing bits at $a,a+1$ is equivalent to conjugating
+the translation by 3 on the current state by the phase-$a$ feedback
+exchanges. Indeed the changed middle table $g$ gives the input correction
+that flips bit 1 and flips bit 0 by $1+g(v)+g(v\oplus1)$, where $v$ is
+the current middle address. The Pascal middle function ignores its low
+bit for these orders. Thus conjugating by the changed-address exchanges
+gives exactly this correction. The two trajectories agree after the
+two steps, as in the aligned switch proof. In affine coordinates the
+translation by 3 is addition of $\pi\delta_a$ because the two corresponding
+positions and their copies one column period earlier must be toggled.
+Consequently the modified block acts by
+
+$$
+M_{a,h}=L_{a,h}\,\mathrm{Trans}(\pi\delta_a)\,L_{a,h}.
+$$
+
+Write $C_a=L_{a,0}L_{a,1}$. The exchanges in these two factors are
+disjoint or identical. The translated exchanges by $\pi\delta_a$ are
+disjoint from all their unshifted counterparts, since a nontrivial
+intersection would require the shift difference $\Delta$. Therefore
+
+$$
+P_a=M_{a,0}M_{a,1}=C_a\,C_a^{\delta_a},
+$$
+
+where the superscript means translation of both endpoints. In particular
+$P_a$ is an involution. Reading the eight special blocks in order,
+the whole lap is $P_rP_sP_r^{-1}P_s^{-1}$.
+
+There is just one noncommuting pair of exchanges in these two matchings.
+Indeed $i<r<j<s$, so the translated exchange of $T$ at phase $i$ in
+$P_r$ meets that of $U$ at phase $j$ in $P_s$, both with $h=0$.
+Neither is cancelled by an identical $h=1$ exchange since $Z_i,Z_j$ have
+large weight. The reverse placement is excluded by $j>r$. All other
+exchanges commute. The commutator of two transpositions sharing exactly
+one point is a three-cycle. Its support is
+
+$$
+\pi(X+\delta_r+\{0,D_i,D_j\}).
+$$
+
+## Prohibiting reciprocal arrows
+
+Follow these three seeds. In any pure block the affine seed coordinates
+stay in $\pi(X+V)$. Only the designated exchanges at $i,j$ can touch
+this set, and their directions belong to $V$. In a modified block the
+two-step input correction preserves this set too by its expression as
+exchanges and translation. At the second step of the pair the actual
+state may differ from the corrected trajectory in its low bit alone.
+The first step uses the original state.
+
+Thus for an input residue $a$ modulo $P$ every possible target residue
+is the integer encoded by the cyclic length-$m$ substring of $X$ at $a$,
+XORed with one of a bounded list of masks. We may use **all** substrings
+at $a$ of $V+\{0,E_0\}$, allowing a further optional flip of the low
+bit. In fact $E_0$ accounts for changing $h$, since the initial $d$
+bits stay fixed. These masks depend only on $p$ and $a$.
+
+We now choose $X$ so this enlarged directed relation on residues has
+no reciprocal pair, including self-pairs. The construction below costs
+only a constant factor in probability. An event of probability $o(1)$
+can therefore also be excluded, as needed for the previous generic
+conditions.
+
+Call a residue near if its length-$m$ substring intersects either of the
+two prescribed substrings at $i+1,j+1$ in the full circle of length $P$.
+There are $O(m)$ near residues. Each far substring is uniform up to
+a bounded factor in point probabilities. For two distinct far starts
+whose substrings are disjoint modulo $p$, their joint point probabilities
+are $O(P^{-2})$. These claims follow column by column. In all but a bounded
+number of columns at most one bit was fixed, leaving any other single
+bit fair. The exceptional columns for the leading bits and $H$ conditions
+cost only a constant factor.
+
+For each unordered pair of far residues forbid the event of both directed
+possibilities, using the enlarged mask lists. The event probability is
+$O(P^{-2})$ for substrings disjoint modulo $p$ and $O(P^{-1})$ otherwise.
+Join events sharing any column. Each event sees $O(mP)$ neighbors of
+the former kind and $O(m^2)$ of the latter. The sum of neighboring
+probabilities is $o(1)$, and the total probability sum is $O(m)$ by
+this crude estimate. The following refinement makes the total bounded.
+
+For overlapping column intervals at different offsets, prescribe a pair of
+target masks and the two exact target residues. If the two substrings are
+disjoint on the full circle, each shared column uses two different bits.
+They are independent fair bits even after fixing one other bit in that
+column, apart from the bounded exceptional columns. The probability is
+$O(P^{-2})$. If the circular distance on the full circle is
+$0\le k<m$, the union contains $m+k$ distinct bits and its point
+probabilities are $O(2^{-m-k})$. Summing over $O(P)$ pairs at each
+distance gives a bounded total. With local lemma weights twice the event
+probabilities, each neighboring product is at least $1/2$. The conditional
+probability induction gives an avoidance probability at least the product
+of one minus the weights over all events. This is bounded below by
+a positive constant since their sum is bounded and their maximum tends to zero.
+
+For two near residues a substring with at least $m/3$ unfixed positions
+has point probabilities $O(2^{-m/3})$. Otherwise more than $2m/3$
+positions form a contiguous portion of a prescribed substring containing
+at most one 1. In that region $E_0$ vanishes and all other masks have
+bounded weight. Such a target cannot be near. Indeed the binary
+expansions of $\lfloor p/6\rfloor$ and $\lfloor p/3\rfloor$ alternate
+except for a bounded number of leading zeros. Adding an integer of
+absolute value at most $m$ changes only the lowest $O(\log m)$ bits,
+since a carry or borrow cannot traverse an alternating run.
+Every stretch of $2m/3$ bits of a near residue has unbounded weight.
+The total probability of any near-near conflict is $o(1)$.
+
+Finally fix one near source $a$. For a far residue $b$ with substring
+disjoint from that of $a$ on the full circle, the probability of the
+reverse possibility $b\to a$ conditional on the substring at $a$ is
+$O(P^{-1})$. A shared column uses different bits, and any two unfixed
+bits are independent after fixing at most one other bit, apart from the
+bounded exceptional columns. There are only boundedly many proposed
+targets $b$ once the substring at $a$ is known. For the $O(m)$ far
+residues overlapping $a$ on the full circle use the unconditional
+$O(P^{-1})$ bound on the reverse possibility. The total over all near
+sources is $O(m^2/P)=o(1)$.
+
+We can therefore meet all conditions at once. No two actual proposals
+from moving seeds can be opposite since their residues would be opposite.
+This proves undirected coverage, while the three moving seeds exclude
+bidirectional coverage. Finally there are $2^{3d-O(m)}$ choices of the
+three random strings satisfying all tests, since only $O(m)$ independent
+bits have been prescribed and a positive fraction survive. The address
+list determines each reference string up to at most two choices, by its
+prescribed middle window and column parities. The quarters distinguish
+the four entries. Changing the colors globally cannot identify two of
+these sparse tables. This proves the claimed count.
+
+## Finite checks
+
+The examples at $p=128,256$ have orders 385 and 769. The program
+`quartet.py` generates the four addresses, checks the exact return
+permutation and verifies the absence of reversed proposals over a
+set of possible states closed under all six ordinary and modified
+block types. The search uses the prescribed random seed and a
+finite trial budget. Its success at these two values is separate
+from the asymptotic proof.
+
+```sh
+python3 -B quartet.py -p 128
+python3 -B quartet.py -p 256
+```
+
+# 18  An explicit family at power-of-two orders
+
+**Theorem.** Take any $m=11+6t$ with integer $t\ge0$, and put $n=2^m$,
+$N=2^n$. There is an explicit pair of changes to the Pascal table for
+which the return permutation consists of two disjoint 3-cycles and fixed
+points. All unordered crossing pairs are covered, although exactly $6N$
+directed crossing arrows are impossible.
+
+The construction uses a short periodic template to prevent the moving
+seeds from ever proposing opposite arrows. A second sequence, which is
+not short-periodic, locates two exceptional interactions in each group
+of phases. The proof uses three finite checks on constants. Run
+`python3 template.py` to reproduce them. The optional `--blocks`
+also verifies the group products at the first order directly.
+
+## Construction and two facts about the template
+
+All bit strings are read low bit first. Let $q$ repeat the 128 bits of
+
+```
+0xcecbe43125ecb2721fcd9930008528d5
+```
+
+and define $p$ on $0\le r<n$ by
+
+$$
+p_r=1\oplus(\nu_2(r+1)\bmod2).
+$$
+
+Extend $p$ periodically with period $n$. Let $W$ be the length-$2n$
+string with its first $n$ bits equal to $q$ and its last $n$ bits equal
+to $q\oplus p$. Put
+
+$$
+i=n/8,\qquad j=9n/16.
+$$
+
+Change the two addresses $a,b$ read from the length-$(n-2)$ strings
+$W_{i+1},\ldots,W_{i+n-2}$ and $W_{j+1},\ldots,W_{j+n-2}$.
+Call these address strings $E_s(r)=W_{s+r}$ for $s=i,j$ and
+$1\le r\le n-2$. In particular
+
+$$
+E_s(r)=q_r\oplus [s+r\ge n]p_{s+r}.
+$$
+
+Let $Q,P$ denote the first 128 bits of $q,p$, and $R_u$ denote cyclic
+shift by $u$, with output bit $r$ equal to input bit $r+u$.
+The following two finite facts are used.
+
+1. For $1\le u<128$, $0\le v<128$ and bits $A,B,C$, the minimum weight of
+   $Q\oplus R_uQ\oplus A R_uP\oplus BP\oplus C R_vP$ is 41.
+   Every 128 consecutive bits of $p$ agree with the corresponding
+   rotation of $P$ except possibly in the slot congruent to 127.
+   Thus two starts of the template at different residues cannot
+   give identical length-128 strings even after adding the indicated
+   masks and allowing up to seven further errors. In a comparison,
+   rotate coordinates back to the first template. At most three
+   mask exceptions and seven other errors are available against
+   distance 41.
+2. In each aligned block of 128 positions allow either $Q$ or $Q\oplus P$,
+   with arbitrary bits at residues $0,83,85,127$. For each starting
+   residue $r$ draw an arrow to every possible seven-bit window value,
+   treating successive blocks independently. This gives 358 directed
+   arrows on 128 residues. No arrow has its reverse, including loops.
+
+## Address congruences
+
+The two addresses have the same low $m+2$ bits, since $n-j-1>m+2$.
+In particular $2a\equiv2b\equiv84\pmod {128}$.
+Also $a-b$ is divisible by three, and their popcounts agree modulo
+two. We give the modular calculation to justify these last claims
+uniformly, with only the base case $m=11$ checked numerically.
+
+Write $L=n/16$ and $r=cL+v$ with $0\le v<L$. For $v<L-1$ the shifted
+mask value $p_{s+r}$ is $1\oplus(\nu_2(v+1)\bmod2)$, independent of
+$s$. Thus $E_i(r)-E_j(r)$ vanishes except in blocks $7\le c<14$,
+where it is $(2q_v-1)p_v$. For the final slot $v=L-1$ in a block,
+the relevant value of $p_{s+r}$ is determined by the parity of
+$m-4+\nu_2(1+((c+s/L)\bmod16))$. These last-slot contributions
+are unchanged when $m$ increases by six. The omitted last slot
+$r=n-1$ and first slot $r=0$ are the same exclusions at every order.
+
+Consequently $\sum_{r=1}^{n-2}(-1)^{r-1}(E_i(r)-E_j(r))$ equals a
+fixed last-slot contribution plus $7H_L$, where
+
+$$
+H_L=\sum_{v=0}^{L-2}(-1)^{v-1}(2q_v-1)p_v,\qquad
+H_{2L}=2H_L+(2q_{127}-1)(1\oplus(\log_2 L\bmod2)).
+$$
+
+The recursion follows by splitting the longer sum at $L$.
+Modulo three, the multiplier over six doublings is one and the three
+nonzero additive terms have equal coefficients modulo three. Modulo
+two, $H_L$ is the parity of the popcount of $L-1$, by telescoping
+the successive popcount parities defining $p$. Hence the sum is
+constant modulo six. Its residues modulo three and two give respectively
+$a-b$ and the difference of the two popcounts. Both are zero at the
+base case, proving the claims. The two addresses differ at
+$r=7n/16$ in the strings $E_i,E_j$, since only the latter adds $p_0=1$
+at this position.
+
+## Pure blocks and transpositions
+
+Since $n$ is a power of two, the degree $n-1$ Pascal coefficients are
+all one. First allow the two changed feedback entries but keep external
+forcing unmodified. At an aligned block of length $2n$ this forcing is
+$1\oplus h\oplus\operatorname{par}(r)$, where $r$ is the local
+phase, $\operatorname{par}$ is popcount parity, and $h$ is the
+parity of the block index.
+
+Temporarily use the unchanged feedback as well. The parity of each
+window must be the forcing bit. Subtracting two adjacent requirements
+over the binary field gives
+
+$$
+w_{r+n}=w_r\oplus p_r\qquad(0\le r\le 2n-2).
+$$
+
+Here the formula for $p$ is the change in popcount parity from $r$ to
+$r+1$. The first $n-1$ bits are the seed. Complete them to a vector $z$
+of length $n$ with parity $1\oplus h$. This identifies seeds bijectively
+with those vectors. The affine stream is the periodic extension of
+$(z,z\oplus p)$ throughout the bits needed in the block. The ordinary
+state returns unchanged after $2n$ steps.
+
+In the coordinate system supplied by these affine streams, restoring
+one changed feedback entry exchanges the two possible seeds whose
+middle bits at that phase equal that address, exactly as in the
+sparse-product construction. At phase $k$, the two vectors differ
+at slots $k-1,k$ modulo $n$. Indeed the entire middle interval of
+$n-2$ bits is specified, leaving precisely those two free subject to
+parity. We next prove that, within each block type $h$, exactly two
+transpositions meet, at one endpoint.
+
+### Which transpositions can meet?
+
+Suppose a common affine stream displays a first address $E_s$ at
+phase $u$ and a second $E_t$ at phase $v$, for $s,t\in\{i,j\}$.
+Distinct transpositions at the very same phase are disjoint.
+After exchanging their roles if needed, take
+$v-u\equiv k+\delta n\pmod {2n}$, with $0\le k\le n/2$ and
+$\delta\in\{0,1\}$. On the first overlap we have
+
+$$
+E_s(k+r)\oplus E_t(r)=\delta p_{u+k+r},\qquad
+1\le r\le n-k-2.
+$$
+
+Split at the at most two points where the threshold indicators in
+$E_s,E_t$ change. At least one resulting interval has length 128
+since $n\ge2048$. The first finite fact forces $k$ divisible by 128.
+On all slots other than $r\equiv127\pmod{128}$ the two shifted masks
+$p_{s+k+r},p_{t+r}$ now coincide. On a run of 128 positions they
+have many ones, and so does $p_{u+k+r}$.
+
+If $\delta=0$, the thresholds $n-s-k$ and $n-t$ must coincide.
+Indeed if they differ on the overlap by a segment containing 128
+consecutive positions, the equality fails. For precision, both
+thresholds are multiples of 128. If $n-s-k\le0$, the first indicator
+is already one while the second starts at zero for at least 128
+positions. If $n-t>n-k-2$, the second indicator is always zero but
+the first ends with at least $s-1$ ones. In the remaining case,
+distinct thresholds give a full interval of disagreement. Thus
+$k=t-s$. The same phase being excluded, $s=i,t=j,k=7n/16$.
+
+If $\delta=1$, the two indicators must instead be opposite across
+the overlap, since a long interval of agreement would make the
+right-hand side zero there, except possibly at residue 127.
+Both indicators are nondecreasing. To avoid a common initial segment
+of zeros requires $n-s-k\le0$, since the first positive multiple
+of 128 gives 127 initial positions, already ample. Similarly, to
+avoid a common final segment of ones requires $t\le k$.
+Hence $s=j,t=i$ and $7n/16\le k\le n/2$. On the other overlap
+$E_s(r)=E_t(n-k+r)$ for $1\le r\le k-2$, because the two shifts
+by $n$ cancel. But the thresholds $n-j$ and $k-i$ here differ by at
+least $n/16$, and the second occurs at least $i-1$ positions before
+the end. There is a nonexceptional even slot of disagreement, impossible.
+
+For $\delta=0$ the other overlap reads
+$E_s(r)\oplus E_t(n-k+r)=p_{u+r}$ for $1\le r\le k-2$.
+With $s=i,t=j,k=j-i$ this says $p_{i+r}=p_{u+r}$.
+It forces $u\equiv i\pmod n$. Otherwise set
+$e=\nu_2((u-i)\bmod n)$. The interval of values $i+r+1$ includes,
+for $e\le m-3$, an integer of valuation $e+1$. For $e=m-3$
+use $n/4$, and for smaller $e$ the spacing $2^{e+2}$ suffices.
+Translating that integer by $u-i$ changes its valuation to $e$.
+For $e=m-2$ use $n/2$, and for $e=m-1$ use $n/2$ again, since
+a translate to zero modulo $n$ corresponds to valuation $m$ in the
+periodic mask. Each contradicts equality.
+
+Thus the only possible contacts are at $(i,j)$ and $(i+n,j+n)$.
+Their common streams have first $n$ bits $q$ and $q\oplus p$,
+respectively. The two middle intervals determine every slot, so
+these are unique. Their parities are zero and one, since $q$ repeats
+an even number of times and $p$ has odd weight by telescoping.
+Exactly one contact occurs for each $h$.
+
+### Isolating the exceptional seeds
+
+Let $S$ consist of the first $n-1$ bits of each of $q,q\oplus p$,
+with either no change or a flip of both bits at $i-1,i$ or $j-1,j$.
+These are six distinct seeds. They form the two three-vertex paths
+just found. Define $\alpha=2a\bmod n$ and
+$\Delta=e_{\alpha-1}\oplus e_{\alpha+1}$, with $e_x$ a single
+bit at slot $x$. Put $S'=S\oplus\Delta$.
+Here $\alpha\equiv84\pmod{128}$.
+
+We need to know that seeds on either path do not participate in any
+transposition of the other block type, and that $S'$ meets no
+transposition at all. For a seed in $S\cup S'$, its affine stream
+in either block type is the repetition of $q$ with the mask $p$
+alternately present and absent on successive length-$n$ blocks,
+up to changes in the slots
+
+$$
+i-1, i, j-1, j, n-1, \alpha-1,\alpha+1\pmod n.
+$$
+
+The slot $n-1$ allows for the choice of parity completion. Suppose
+a middle interval at phase $u$ equals $E_s$. On the interval of
+length $n-2$, the mask of the candidate stream changes at most once
+and so does the threshold of $E_s$. The first finite fact, applied to
+128 consecutive positions where neither changes, forces $u$ divisible
+by 128. Now the two masks agree on nonexceptional slots whenever both
+are present. Their indicators must agree too. Indeed the target
+switches from zero to one with both runs of length at least $n/8-1$.
+A reversed or constant indicator would disagree over at least one
+such run up to a split, and different same-direction thresholds
+would differ by at least 128. All these intervals contain more than
+seven ordinary ones of the mask.
+
+It follows that $u\equiv s\pmod n$ with the correct half to match
+the mask. All slots other than $s-1,s$ are then checked, excluding
+a wrong parity completion, either of the extra changes in $S'$, or
+a change at the other contact. This proves both isolation statements.
+
+Let $B_h$ denote the pure permutation of a $2n$-block with changed
+feedback. It acts on its own three seeds as a 3-cycle, fixes the
+other three and all of $S'$, and acts as an involution off $S$.
+Four aligned blocks have types $h,1-h,1-h,h$. On the complement
+of $S$ the two middle actions cancel and so do the outer two.
+On $S$ the two actions commute and each is squared. Thus every
+aligned group of $8n$ phases has the **same** permutation $D$ of
+order three, consisting of two 3-cycles on $S$.
+
+## Restoring the external forcing
+
+Each address $a$ changes the forcing at $2a,2a+1$ and again half a
+lap later, and likewise for $b$. In each half the two affected
+groups have identical pure forcing strings and identical local pulse
+positions. Indeed $a,b$ agree on their low $m+2$ bits and have equal
+popcount parity, so the two group indices have equal parity.
+Their group distance $|a-b|/(4n)$ is a multiple of three.
+
+As in the switch construction, toggling two consecutive forcing
+bits is equivalent to applying an involution $V$ at their start
+and then running the ordinary two steps. The identical pure prefixes
+in each half conjugate $V$ to the same involution $H$ at the start
+of either affected group. If their distance is $l$, then the first
+$H$ is followed by $D^l=I$ before the second $H$. Thus the two
+corrections cancel globally in each half. The lap is
+$D^{N/(8n)}$, a nonidentity power since the exponent is a power
+of two. Its moving set is exactly $S$.
+
+Within the interval between corrections, the moving seeds pass
+through $S'$ instead of $S$. To check this, at the pulse phase
+neither changed address nor its low-bit neighbor can match a
+trajectory from $S$. This follows from the same distance test as
+above, since the pulse phase is 84 modulo 128, and a one-bit
+change cannot repair a distance of 41. On these states the middle
+truth table has its ordinary parity derivative one in the low bit.
+The two-step involution therefore toggles just state bit 1.
+More explicitly, with $J$ the indicator of the changed entries and
+$z=\lfloor v/2\rfloor$, the two-step input correction is
+$$
+V(v)=v\oplus2\oplus J(z)\oplus J(z\oplus1).
+$$
+This is the formula from Section 11 with the ordinary middle parity
+included. In the length-$n$ parity completion, this toggles slots 1 and
+$n-1$. Pulling this difference back through the affine prefix
+rotates those two slots to $\alpha+1,\alpha-1$. Any preceding
+transpositions in the prefix merely permute $S$ and leave $S'$
+fixed in moving coordinates. Hence the conjugate $H$ carries
+$S$ exactly to $S'$. This reasoning also applies in a group with
+several pure blocks preceding the pulse.
+
+## No reversed proposals
+
+At the start of every group the moving trajectories are consequently
+in $S$ or $S'$. Within a pure block, each feedback exchange preserves
+the appropriate set in affine coordinates, so the bit emitted at any
+phase is an affine stream bit of the indicated form. The choice
+between $q$ and $q\oplus p$ stays fixed within each aligned $n$-bit
+interval, since the two paths never mix. At a forcing pulse we may
+use the virtual input $V$ instead. Only the second emitted low bit
+may differ from the actual one in this replacement, and its residue
+is 85. The mask choice does not change under $V$, which only adds
+the two indicated exceptional slots after the affine pullback.
+
+Thus every aligned 128-bit block is of the form in finite fact 2.
+In particular the low seven bits of each proposed label are among
+the allowed successors of the source position modulo 128. At the
+end of the lap one may continue the trajectory from its new seed
+in $S$, so this holds for windows crossing the boundary too.
+Opposite arrows proposed by moving seeds would give opposite arrows
+in the finite relation, which it does not contain. The seed-cover
+criterion proves undirected coverage.
+
+## Unboundedly many moving seeds in realizable cuts
+
+The same construction can be run in many copies **at once**, using
+the same residue certificate. Keep the orders and constants of the
+theorem. Let
+
+$$
+X=\{x:10n/16\le x<14n/16,\quad x\equiv83\pmod {128}\}.
+$$
+
+This set has $L=n/512$ elements. For each subset $U\subseteq X$
+whose size is a multiple of six, form a new length-$n$ template
+$q^U=q\oplus 1_U$. Use this template in both halves of $W$ when
+forming the corresponding pair of addresses $a_U,b_U$.
+
+**Theorem.** For any nonempty family of $f$ distinct such subsets
+use the union of all their address pairs as the switch set. The
+return permutation consists of exactly $2f$ disjoint 3-cycles and
+fixed points. Every unordered crossing pair is still covered.
+Consequently the number of moving seeds in undirected solutions is
+unbounded. In fact one can have at least
+
+$$
+6\sum_{k\ge0}\binom{L}{6k}\sim 2^{n/512}=N^{1/512}
+$$
+
+moving seeds. The asymptotic follows by averaging $(1+z)^L$ over
+the six sixth roots of unity, since only $z=1$ has $|1+z|=2$.
+
+**Proof.** Each change at $x\in X$ affects bit $x-s-1$ of the
+address formed at $s=i$ or $j$. These indices are all even and
+larger than $m+1$. The old values at them are the same bit $q_{83}$,
+since these template slots occur before the wrap. Thus **all** the
+addresses retain the original low $m+2$ bits and popcount parity.
+Their changes modulo three vanish because every changed bit has
+the same sign of change, the same power of two modulo three, and
+the number of changes is a multiple of six. In particular all
+addresses are congruent modulo $12n$. They are pairwise distinct.
+For a fixed $s$ the variable positions encode the whole subset.
+For different $s$, the unmodified middle strings differ at even
+$r$ between $n-j$ and $n-i$, while all perturbations use odd $r$.
+
+Here are the changes needed in the contact proof. When comparing
+any two address strings, each has at most one new exceptional slot
+per 128 consecutive positions. The distance 41 therefore still
+forces $k$ divisible by 128. On either overlap the threshold
+comparisons can now ignore residues 83 and 127. They still work
+since neither mask can vanish throughout a long interval after
+discarding those two residues. In particular $k=j-i$, the first
+address is at $i$ and the second at $j$, with $\delta=0$.
+The unwrapped overlap compares the same raw template positions
+$j+1,\ldots,i+n-2$. It checks every slot of $X$ directly and thus
+forces the two subsets to coincide. On the other overlap the
+compared slots lie between $i$ and $j$, disjoint from $X$.
+The proof locating the phases by the valuation of $u-i$ is
+therefore unchanged.
+
+The two contacts per copy are again in opposite block types because
+the added weight is even. Each of the six seeds in a copy determines
+its subset from its bits on $X$, once its choice of half is known.
+The halves are distinguished by $p$ on ordinary even slots.
+The same isolation argument works also against other copies.
+The distance test still has ample margin after two further exceptions
+per 128 positions. Once the phase and the half align, the omitted
+slots are $s-1,s$. Every slot of $X$ is checked. A shifted seed may
+have changed at a slot of residue 83, but it always has an additional
+change at residue 85, which cannot be hidden by any subset. Thus all
+the paths remain disjoint, and the shifted set is entirely outside
+the transpositions. The block product $D$ now has one pair of
+3-cycles for each copy.
+
+In each half of the lap the $2f$ pulsed groups have identical
+prefixes and pulse offsets. Their group indices are all congruent
+modulo three. Hence between any two successive conjugate involutions
+the intervening power of $D$ is the identity. Pairing the involutions
+in chronological order cancels them all. The pulse calculation on
+the moving seeds is unchanged, since the template distance bound
+still excludes all changed addresses and their low-bit neighbors
+at the pulse. Finally, residue 83 was already free in the finite
+certificate. Every moving trajectory still obeys it, including in
+the shifted copies. This proves undirected coverage.
+
+# 19  Reproduction and remaining questions
 
 From a clean source tree, run the following commands. The first check
 includes the full census of 300,540,195 balanced cuts on 32 vertices.
@@ -3099,6 +4401,18 @@ python3 -B tests/central.py
 These generate the unique minimum cover, find its omission set,
 classify all order-13 double flips, check one pair without a full lap,
 and verify the finite part of the central-switch proof.
+
+## Verifying the infinite constructions
+
+```sh
+make check-families
+```
+
+This checks the placement rule of Section 16 at three orders,
+the four-address construction in Section 17 and the fixed template
+of Section 18. The general theorems use mathematical arguments in
+addition to the finite checks. No search over all possible orders
+or all middle tables is involved.
 
 ## What the two catalogues count
 
@@ -3151,10 +4465,11 @@ argument in Section 10 applies specifically to entries 10 and 1,210.
 
 ## What remains open here
 
-1. **Separating the two kinds of coverage.** Are there undirected-only
-   cuts at arbitrarily large orders? Can the number of moving seeds
-   in such cuts be unbounded? Order 13 gives a positive example for
-   three moving seeds. Its minimality in order is unknown.
+1. **Orders and density.** Is there a cut with undirected coverage
+   but missing arrows at every sufficiently large order? Can the
+   proportion of moving seeds stay bounded away from zero? Section 16
+   proves an unbounded count and leaves both questions open. The
+   smallest order for the phenomenon is still unknown.
 2. **Classifying individual switches.** Section 12 settles the two
    central entries separately. Which other addresses work? Is there
    a simple criterion from the bits of $n$ and the address?
