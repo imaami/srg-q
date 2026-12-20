@@ -15,6 +15,37 @@ the [mathematical source](cyclic-window-algebra.md), twelve C17 programs,
 Python cross-checks and the finite catalogues. This work has not been
 independently peer reviewed. No claim of publication priority is made.
 
+## Quick start
+
+On Linux with GNU Make, GCC and Python 3.10 or later, run
+
+```sh
+make -j
+./exception
+make check-families
+```
+
+The first executable reconstructs the order-13 minimum cover. The last
+command regenerates the large seed and checks the finite examples in
+Sections 16–18. Run `make check-full verify-results` for the wider test
+suite and the archived 16-bit catalogue.
+
+## Research history
+
+The annotated tags reproduce the original source archives. Each import
+commit records the SHA-256 digest of its archive. Git dates mark the
+imports. The four snapshots capture the following stages of the work.
+
+| Tag | Main addition |
+|---|---|
+| `v1.0` | Minimum covers of the 16-vertex graph and the seven-word catalogue |
+| `v1.1` | General cyclic window algebra and direct constructions |
+| `v1.2` | Order-13 counterexamples and exact sparse verification |
+| `v1.3` | Infinite families, proofs and finite certificates |
+
+Use `git diff --stat v1.2 v1.3` to see which files changed in the last
+research round.
+
 ## Origin and contributions
 
 **Juuso Alasuutari** initiated and supervised this investigation. His

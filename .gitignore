@@ -1,0 +1,27 @@
+# Executables built by the project Makefile
+/census
+/construct
+/cuts
+/exception
+/groups
+/localcuts
+/pairscan
+/partitions
+/pascal
+/realize
+/residues
+/srg16
+
+# Object files and Python caches
+/*.o
+__pycache__/
+*.py[cod]
+
+# Local outputs from the README examples. Reference data lives in results/.
+/best.txt
+/counts.tsv
+/cover.hex
+/groups.txt
+/legal.hex
+/one.hex
+/seven.txt
